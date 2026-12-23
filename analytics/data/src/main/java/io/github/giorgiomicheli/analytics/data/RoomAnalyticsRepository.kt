@@ -25,7 +25,7 @@ class RoomAnalyticsRepository(
                 totalTimeRun = totalTimeMillis.await().milliseconds,
                 fastestEverRun = maxRunSpeed.await(),
                 avgDistancePerRun = avgDistancePerRun.await(),
-                avgPacePerRun = avgDistancePerRun.await()
+                avgPacePerRun = avgPacePerRun.await()
             )
         }
     }
