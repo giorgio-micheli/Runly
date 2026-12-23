@@ -50,6 +50,9 @@ object Sizes {
     /** Standard icon size. */
     val iconMd = 24.dp
 
+    /** Icon of the RecordButton. */
+    val iconLg = 32.dp
+
     /** Icons inside badges and labels. */
     val iconSm = 20.dp
 
@@ -64,6 +67,12 @@ object Sizes {
 
     /** RecordButton diameter on the Active run screen. */
     val record = 80.dp
+
+    /** RecordButton diameter when the run panel is collapsed. */
+    val recordSmall = 64.dp
+
+    /** Round button beside the RecordButton. */
+    val roundButton = 56.dp
 
     /** User avatar in the top bar. */
     val avatar = 40.dp
