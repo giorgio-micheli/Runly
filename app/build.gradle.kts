@@ -39,7 +39,7 @@ dependencies {
     implementation(libs.bundles.navigation3)
 
     // Koin
-    implementation(libs.bundles.koin)
+    implementation(libs.bundles.koin.compose)
 
     // Coil
     implementation(libs.coil.compose)

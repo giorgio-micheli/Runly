@@ -11,10 +11,7 @@ sealed interface AppRoute: NavKey {
     @Serializable
     data object Register: AppRoute
     @Serializable
-    data object RunOverview: AppRoute
+    data object Home: AppRoute
     @Serializable
     data object ActiveRun: AppRoute
-
-    @Serializable
-    data object Analytics: AppRoute
 }

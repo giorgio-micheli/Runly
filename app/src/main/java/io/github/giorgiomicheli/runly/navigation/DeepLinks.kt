@@ -15,11 +15,11 @@ private val activeRunMatcher = UriDeepLinkMatcher(
     DeepLinkUri("runly://active_run"),
     serializer<AppRoute.ActiveRun>()
 ).withBackStack { matchResult ->
-    // We put the RunOverviewScreen under the ActiveRun navKey so when the user presses the back button
-    // goes back to the RunOverviewScreen instead of leaving the app.
+    // We put the HomeScreen under the ActiveRun navKey so when the user presses the back button
+    // goes back to the HomeScreen instead of leaving the app.
     // I temporarely removed this option cause if the user is already on the home screen and then a deeplink arrives,
     // there will be two homeScreens on the backstack.
-    listOf(AppRoute.RunOverview, matchResult.key)
+    listOf(AppRoute.Home, matchResult.key)
 }
 
 private val deepLinkMatchers: List<DeepLinkMatcher<*, *>> = listOf(activeRunMatcher)

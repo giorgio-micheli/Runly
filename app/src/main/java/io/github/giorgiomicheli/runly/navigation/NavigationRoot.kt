@@ -15,13 +15,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import io.github.giorgiomicheli.analytics.presentation.AnalyticsDashboardScreenRoot
 import io.github.giorgiomicheli.auth.presentation.intro.IntroScreenRoot
 import io.github.giorgiomicheli.auth.presentation.login.LoginScreenRoot
 import io.github.giorgiomicheli.auth.presentation.register.RegisterScreenRoot
 import io.github.giorgiomicheli.run.presentation.active_run.ActiveRunScreenRoot
 import io.github.giorgiomicheli.run.presentation.active_run.service.ActiveRunService
-import io.github.giorgiomicheli.run.presentation.run_overview.RunOverviewScreenRoot
+import io.github.giorgiomicheli.runly.home.HomeScreen
 import io.github.giorgiomicheli.runly.MainActivity
 
 val durata = 400
@@ -42,7 +41,7 @@ fun NavigationRoot(
     ) {
 
     val initialStack: List<NavKey> = if (isLoggedIn) {
-        deepLinkBackStackOrNull(launchIntent) ?: listOf(AppRoute.RunOverview)
+        deepLinkBackStackOrNull(launchIntent) ?: listOf(AppRoute.Home)
     } else listOf(AppRoute.Intro)
 
     val backStack = rememberNavBackStack(*initialStack.toTypedArray())
@@ -115,20 +114,17 @@ fun NavigationRoot(
                     },
                     onLoginSuccessful = {
                         backStack.clear()
-                        backStack.add(AppRoute.RunOverview)
+                        backStack.add(AppRoute.Home)
                     },
                     onBackClick = {
                         backStack.removeLastOrNull()
                     }
                 )
             }
-            entry<AppRoute.RunOverview> {
-                RunOverviewScreenRoot(
-                    onActiveRunButtonClick = {
+            entry<AppRoute.Home> {
+                HomeScreen(
+                    onStartRunClick = {
                         backStack.add(AppRoute.ActiveRun)
-                    },
-                    onAnalyticsButtonClick = {
-                        backStack.add(AppRoute.Analytics)
                     },
                     onLogoutClick = {
                         backStack.clear()
@@ -136,6 +132,7 @@ fun NavigationRoot(
                     }
                 )
             }
+
             entry<AppRoute.ActiveRun> {
                 val context = LocalContext.current
                 ActiveRunScreenRoot(
@@ -163,13 +160,6 @@ fun NavigationRoot(
                         backStack.removeLastOrNull()
                     },
                     onFinish = {
-                        backStack.removeLastOrNull()
-                    }
-                )
-            }
-            entry<AppRoute.Analytics> {
-                AnalyticsDashboardScreenRoot(
-                    onBackClick = {
                         backStack.removeLastOrNull()
                     }
                 )
