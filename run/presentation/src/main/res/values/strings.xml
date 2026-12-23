@@ -59,4 +59,7 @@
     <string name="at_km">At km %1$s</string>
     <string name="altitude">Altitude</string>
     <string name="elapsed">Elapsed</string>
+    <string name="open_full_map">Open full map</string>
+    <string name="close_map">Close map</string>
+    <string name="fit_route">Show the whole route</string>
 </resources>

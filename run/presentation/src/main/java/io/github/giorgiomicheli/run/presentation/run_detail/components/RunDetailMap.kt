@@ -2,7 +2,6 @@ package io.github.giorgiomicheli.run.presentation.run_detail.components
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,8 +16,10 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapEffect
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.MapsComposeExperimentalApi
 import com.google.maps.android.compose.rememberCameraPositionState
 import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
@@ -35,12 +36,15 @@ import io.github.giorgiomicheli.run.presentation.maps.StartMarker
  * @param track it must have at least one point
  * @param selectedLocation point touched on the chart
  * @param bottomPadding part of the map covered by the content at the bottom
+ * @param fitRequests change it to show the whole route again
  */
+@OptIn(MapsComposeExperimentalApi::class)
 @Composable
 fun RunDetailMap(
     track: List<List<LocationTimestamp>>,
     selectedLocation: Location?,
     bottomPadding: Dp,
+    fitRequests: Int,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -58,13 +62,7 @@ fun RunDetailMap(
     }
     val routePadding = with(LocalDensity.current) { Spacing.space12.roundToPx() }
 
-    // The camera can show the whole route only when the map is ready
     var isMapLoaded by remember { mutableStateOf(false) }
-    LaunchedEffect(isMapLoaded, bounds) {
-        if (isMapLoaded) {
-            cameraPositionState.animate(CameraUpdateFactory.newLatLngBounds(bounds, routePadding))
-        }
-    }
 
     GoogleMap(
         modifier = modifier,
@@ -78,6 +76,16 @@ fun RunDetailMap(
         contentPadding = PaddingValues(bottom = bottomPadding),
         onMapLoaded = { isMapLoaded = true }
     ) {
+        // The camera can show the whole route only when the map is ready. It's a MapEffect, so it runs
+        // after the map has received its new padding
+        MapEffect(isMapLoaded, bottomPadding, fitRequests) {
+            if (isMapLoaded) {
+                cameraPositionState.animate(
+                    CameraUpdateFactory.newLatLngBounds(bounds, routePadding)
+                )
+            }
+        }
+
         RunlyPolylines(locations = track)
         StartMarker(location = points.first())
         FinishMarker(location = points.last())
