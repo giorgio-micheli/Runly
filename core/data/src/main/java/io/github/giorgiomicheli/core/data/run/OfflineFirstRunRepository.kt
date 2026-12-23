@@ -51,6 +51,10 @@ class OfflineFirstRunRepository(
         return localRunDataSource.getRunIdsWithTrack()
     }
 
+    override fun getPendingRunIds(): Flow<List<RunId>> {
+        return runPendingSyncDao.getPendingRunIds()
+    }
+
     override suspend fun getTrack(id: RunId): List<List<LocationTimestamp>> {
         return localRunDataSource.getTrack(id)
     }

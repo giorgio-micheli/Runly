@@ -34,12 +34,18 @@ class RunOverviewViewModel(
          Whenever the runs table is updated this a new list of runs will arrive and
          will be displayed, until the viewModel exist in memory.
          */
-        // combine runs every time that one of the two flows emits a new value
+        // combine runs every time that one of these flows emits a new value
         combine(
             runRepository.getRuns(),
-            runRepository.getRunIdsWithTrack()
-        ) { runs, runIdsWithTrack ->
-            val runsUi = runs.map { it.toRunUi().copy(hasTrack = it.id in runIdsWithTrack) }
+            runRepository.getRunIdsWithTrack(),
+            runRepository.getPendingRunIds()
+        ) { runs, runIdsWithTrack, pendingRunIds ->
+            val runsUi = runs.map {
+                it.toRunUi().copy(
+                    hasTrack = it.id in runIdsWithTrack,
+                    isWaitingToSync = it.id in pendingRunIds
+                )
+            }
             state = state.copy(
                 runs = runsUi,
                 weekSummary = runs.toWeekSummaryUi()

@@ -12,6 +12,6 @@ data class RunUi(
     val mapPictureUrl: String?,
     // Only the runs with a GPS track on this device can be opened
     val hasTrack: Boolean = false,
-    // TODO: set it to true for the runs that are still in the pending sync table
+    // True until the run is sent to the back-end
     val isWaitingToSync: Boolean = false
 )

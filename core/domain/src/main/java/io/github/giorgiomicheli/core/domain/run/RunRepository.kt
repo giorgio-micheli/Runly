@@ -14,6 +14,10 @@ interface RunRepository {
      * The runs that have the GPS track saved on this device
      */
     fun getRunIdsWithTrack(): Flow<List<RunId>>
+    /**
+     * The runs that haven't been sent to the back-end yet
+     */
+    fun getPendingRunIds(): Flow<List<RunId>>
     suspend fun getTrack(id: RunId): List<List<LocationTimestamp>>
     suspend fun fetchRuns(): EmptyResult<DataFailure>
     suspend fun upsertRun(
