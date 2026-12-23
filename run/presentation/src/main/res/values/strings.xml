@@ -55,4 +55,8 @@
     <string name="delete_run">Delete run</string>
     <string name="best_km">Best km</string>
     <string name="unit_kmh">km/h</string>
+    <string name="pace_and_elevation">Pace and elevation</string>
+    <string name="at_km">At km %1$s</string>
+    <string name="altitude">Altitude</string>
+    <string name="elapsed">Elapsed</string>
 </resources>

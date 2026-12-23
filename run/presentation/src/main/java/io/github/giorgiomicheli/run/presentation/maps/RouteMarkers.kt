@@ -40,6 +40,33 @@ fun StartMarker(location: Location) {
 }
 
 /*
+    Point selected on the chart
+ */
+@Composable
+@GoogleMapComposable
+fun SelectedPointMarker(location: Location) {
+    MarkerComposable(
+        state = rememberUpdatedMarkerState(LatLng(location.latitude, location.longitude)),
+        anchor = Offset(0.5f, 0.5f),
+        zIndex = 4f
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f), CircleShape), // halo
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .background(MaterialTheme.colorScheme.onSurface, CircleShape)
+                    .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
+            )
+        }
+    }
+}
+
+/*
     Disc with a flag on the point where the run ended
  */
 @Composable

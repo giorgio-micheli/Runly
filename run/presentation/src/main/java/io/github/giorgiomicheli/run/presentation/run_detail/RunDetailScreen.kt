@@ -72,6 +72,7 @@ private fun RunDetailScreen(
         if (state.track.isNotEmpty() && panelHeight > 0.dp) {
             RunDetailMap(
                 track = state.track,
+                selectedLocation = state.selectedSample?.point?.location,
                 bottomPadding = panelHeight,
                 modifier = Modifier.fillMaxSize()
             )
@@ -80,6 +81,9 @@ private fun RunDetailScreen(
             // The map stays still, the content scrolls inside the panel
             RunDetailPanel(
                 run = state.run,
+                samples = state.samples,
+                selectedIndex = state.selectedIndex,
+                onSampleSelected = { onAction(RunDetailAction.OnSampleSelected(it)) },
                 onDeleteClick = { showDeleteDialog = true },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

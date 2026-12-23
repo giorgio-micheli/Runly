@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyMetric
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyOutlinedActionButton
 import io.github.giorgiomicheli.core.presentation.ui.UiText
+import io.github.giorgiomicheli.run.domain.TrackSample
 import io.github.giorgiomicheli.run.presentation.R
 import io.github.giorgiomicheli.run.presentation.run_detail.RunDetailUi
 
@@ -35,6 +37,9 @@ import io.github.giorgiomicheli.run.presentation.run_detail.RunDetailUi
 @Composable
 fun RunDetailPanel(
     run: RunDetailUi,
+    samples: List<TrackSample>,
+    selectedIndex: Int?,
+    onSampleSelected: (Int) -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -70,6 +75,19 @@ fun RunDetailPanel(
         )
         MainStats(run = run)
         SecondaryStats(run = run)
+        if (samples.isNotEmpty()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(
+                text = stringResource(R.string.pace_and_elevation),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            RunChart(
+                samples = samples,
+                selectedIndex = selectedIndex,
+                onSampleSelected = onSampleSelected
+            )
+        }
         RunlyOutlinedActionButton(
             text = stringResource(R.string.delete_run),
             isLoading = false,
@@ -157,6 +175,9 @@ private fun RunDetailPanelPreview() {
     RunlyTheme {
         RunDetailPanel(
             run = previewRunDetail,
+            samples = emptyList(),
+            selectedIndex = null,
+            onSampleSelected = {},
             onDeleteClick = {}
         )
     }

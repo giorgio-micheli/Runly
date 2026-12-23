@@ -33,6 +33,9 @@ class RunDetailViewModel(
 
     fun onAction(action: RunDetailAction) {
         when (action) {
+            is RunDetailAction.OnSampleSelected -> {
+                state = state.copy(selectedIndex = action.index)
+            }
             is RunDetailAction.OnDeleteConfirm -> deleteRun()
         }
     }
@@ -45,10 +48,14 @@ class RunDetailViewModel(
             val bestKilometer = withContext(Dispatchers.Default) {
                 RunTrackCalculator.getBestKilometer(track)
             }
+            val samples = withContext(Dispatchers.Default) {
+                RunTrackCalculator.getSamples(track)
+            }
 
             state = state.copy(
                 run = run.toRunDetailUi(bestKilometer),
-                track = track
+                track = track,
+                samples = samples
             )
         }
     }

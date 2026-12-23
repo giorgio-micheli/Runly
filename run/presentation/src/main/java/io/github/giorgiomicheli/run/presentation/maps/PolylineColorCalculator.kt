@@ -26,6 +26,10 @@ object PolylineColorCalculator {
 
         val speedKmh = (distanceMeters / seconds) * 3.6
 
+        return speedToColor(speedKmh)
+    }
+
+    fun speedToColor(speedKmh: Double): Color {
         return interpolateColor(
             speedKmh = speedKmh,
             minSpeed = 5.0,
@@ -34,7 +38,6 @@ object PolylineColorCalculator {
             colorMid = PaceSteady,
             colorEnd = PaceFast
         )
-
     }
 
     private fun interpolateColor(

@@ -20,22 +20,26 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.rememberCameraPositionState
+import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
 import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
 import io.github.giorgiomicheli.run.presentation.R
 import io.github.giorgiomicheli.run.presentation.maps.FinishMarker
 import io.github.giorgiomicheli.run.presentation.maps.RunlyPolylines
+import io.github.giorgiomicheli.run.presentation.maps.SelectedPointMarker
 import io.github.giorgiomicheli.run.presentation.maps.StartMarker
 
 /**
  * Interactive map with the route of a saved run
  *
  * @param track it must have at least one point
+ * @param selectedLocation point touched on the chart
  * @param bottomPadding part of the map covered by the content at the bottom
  */
 @Composable
 fun RunDetailMap(
     track: List<List<LocationTimestamp>>,
+    selectedLocation: Location?,
     bottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
@@ -77,5 +81,8 @@ fun RunDetailMap(
         RunlyPolylines(locations = track)
         StartMarker(location = points.first())
         FinishMarker(location = points.last())
+        if (selectedLocation != null) {
+            SelectedPointMarker(location = selectedLocation)
+        }
     }
 }

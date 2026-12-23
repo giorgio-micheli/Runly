@@ -2,12 +2,15 @@ package io.github.giorgiomicheli.run.domain
 
 import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
 import kotlin.time.Duration
+import kotlin.time.DurationUnit
 
 /*
     Calculates the data of a saved run starting from its GPS track.
     The tracks can have thousands of points, so don't use it on the main thread.
  */
 object RunTrackCalculator {
+
+    private const val SAMPLE_INTERVALS = 60
 
     /**
      * Time of the fastest kilometer, or null if the run is shorter than one kilometer
@@ -21,6 +24,31 @@ object RunTrackCalculator {
             val start = getPointAt(points, kilometer * 1000.0)
             val end = getPointAt(points, (kilometer + 1) * 1000.0)
             end.elapsedTime - start.elapsedTime
+        }
+    }
+
+    /**
+     * Points at the same distance from each other, from the start to the end of the run.
+     * The charts use them because they are much fewer than the points of the track, and because
+     * the average speed around each one is steadier than the speed between two GPS points.
+     */
+    fun getSamples(track: List<List<LocationTimestamp>>): List<TrackSample> {
+        val points = getPoints(track)
+        val totalMeters = points.lastOrNull()?.distanceMeters ?: 0.0
+        if (totalMeters == 0.0) return emptyList()
+
+        val step = totalMeters / SAMPLE_INTERVALS
+        return (0..SAMPLE_INTERVALS).map { index ->
+            val distance = step * index
+            val before = getPointAt(points, (distance - step).coerceAtLeast(0.0))
+            val after = getPointAt(points, (distance + step).coerceAtMost(totalMeters))
+            val hours = (after.elapsedTime - before.elapsedTime).toDouble(DurationUnit.HOURS)
+            val kilometers = (after.distanceMeters - before.distanceMeters) / 1000
+
+            TrackSample(
+                point = getPointAt(points, distance),
+                speedKmh = if (hours > 0.0) kilometers / hours else 0.0
+            )
         }
     }
 
