@@ -14,6 +14,8 @@ typealias RunId = String
 interface LocalRunDataSource {
 
     fun getRuns(): Flow<List<Run>>
+    suspend fun getRun(id: RunId): Run?
+    fun getRunIdsWithTrack(): Flow<List<RunId>>
     suspend fun upsertRun(run: Run): Result<RunId, DataFailure.Local>
     /**
      * @param track the GPS points of the run, a list for each segment between the pauses

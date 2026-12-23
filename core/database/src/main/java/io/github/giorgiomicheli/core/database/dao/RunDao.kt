@@ -32,6 +32,13 @@ interface RunDao {
     @Query("SELECT * FROM run_track_points WHERE run_id = :runId ORDER BY segment_index, point_index")
     suspend fun getTrackPoints(runId: String): List<RunTrackPointEntity>
 
+    // Only the runs recorded on this device have a track
+    @Query("SELECT DISTINCT run_id FROM run_track_points")
+    fun getRunIdsWithTrack(): Flow<List<String>>
+
+    @Query("SELECT * FROM runs WHERE id = :id")
+    suspend fun getRun(id: String): RunEntity?
+
     @Query("SELECT * FROM runs ORDER BY date_time_utc DESC")
     fun getRuns(): Flow<List<RunEntity>>
 

@@ -52,6 +52,14 @@ class RoomLocalRunDatasource(
         Result.Failure(DataFailure.Local.DISK_FULL)
     }
 
+    override suspend fun getRun(id: RunId): Run? {
+        return runDao.getRun(id)?.toDomain()
+    }
+
+    override fun getRunIdsWithTrack(): Flow<List<RunId>> {
+        return runDao.getRunIdsWithTrack()
+    }
+
     override suspend fun getTrack(id: RunId): List<List<LocationTimestamp>> {
         return runDao.getTrackPoints(id).toTrack()
     }

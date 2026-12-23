@@ -49,4 +49,7 @@
     <string name="finish_run_title">Finish this run?</string>
     <string name="finish_run_description">The run will be saved and you won\'t be able to resume it.</string>
     <string name="not_yet">Not yet</string>
+    <string name="delete_run_title">Delete this run?</string>
+    <string name="delete_run_description">The run and its route will be permanently deleted.</string>
+    <string name="keep">Keep</string>
 </resources>

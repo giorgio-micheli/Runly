@@ -43,6 +43,18 @@ class OfflineFirstRunRepository(
         return localRunDataSource.getRuns()
     }
 
+    override suspend fun getRun(id: RunId): Run? {
+        return localRunDataSource.getRun(id)
+    }
+
+    override fun getRunIdsWithTrack(): Flow<List<RunId>> {
+        return localRunDataSource.getRunIdsWithTrack()
+    }
+
+    override suspend fun getTrack(id: RunId): List<List<LocationTimestamp>> {
+        return localRunDataSource.getTrack(id)
+    }
+
     override suspend fun fetchRuns(): EmptyResult<DataFailure> {
         return when(val result = remoteRunDataSource.getRuns()) {
             is Result.Failure -> result.asEmptyDataResult()
@@ -66,12 +78,12 @@ class OfflineFirstRunRepository(
         run: Run,
         mapPicture: ByteArray,
         track: List<List<LocationTimestamp>>
-    ): EmptyResult<DataFailure> {
+    ): Result<RunId, DataFailure> {
         // We insert the newly created run in the local database. The back-end doesn't support the track yet,
         // so it stays only on this device
         val localResult = localRunDataSource.upsertRunWithTrack(run, track)
         // If the disk is full we return
-        if (localResult !is Result.Success) return localResult.asEmptyDataResult()
+        if (localResult !is Result.Success) return localResult
 
         // We synchronize the local data to the back-end by sending a post request with the Run
         // object with the ID
@@ -87,7 +99,7 @@ class OfflineFirstRunRepository(
             )
         }.join()
 
-        return Result.Success(Unit)
+        return Result.Success(localResult.data)
     }
 
     override suspend fun deleteRun(id: RunId) {

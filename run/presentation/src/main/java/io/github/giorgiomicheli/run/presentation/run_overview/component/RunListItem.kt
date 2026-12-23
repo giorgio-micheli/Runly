@@ -43,6 +43,7 @@ import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyBadge
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyMetric
 import io.github.giorgiomicheli.run.presentation.R
+import io.github.giorgiomicheli.run.presentation.components.DeleteRunDialog
 import io.github.giorgiomicheli.run.presentation.run_overview.mapper.toRunUi
 import io.github.giorgiomicheli.run.presentation.run_overview.model.RunUi
 import java.time.ZonedDateTime
@@ -56,6 +57,10 @@ fun RunListItem(
     onDeleteClick: () -> Unit,
 ) {
     var showDropDown by remember {
+        mutableStateOf(false)
+    }
+
+    var showDeleteDialog by remember {
         mutableStateOf(false)
     }
 
@@ -105,10 +110,20 @@ fun RunListItem(
                 },
                 onClick = {
                     showDropDown = false
-                    onDeleteClick()
+                    showDeleteDialog = true
                 }
             )
         }
+    }
+
+    if (showDeleteDialog) {
+        DeleteRunDialog(
+            onConfirm = {
+                showDeleteDialog = false
+                onDeleteClick()
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
     }
 }
 
