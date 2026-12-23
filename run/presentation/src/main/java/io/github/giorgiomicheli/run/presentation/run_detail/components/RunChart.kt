@@ -247,7 +247,7 @@ private fun rememberSpeedLayer(samples: List<TrackSample>): LineCartesianLayer {
 @Composable
 private fun rememberSelectionMarker(): CartesianMarker {
     val dotColor = MaterialTheme.colorScheme.onSurface
-    val borderColor = MaterialTheme.colorScheme.surface
+    val borderColor = MaterialTheme.colorScheme.background // same as the panel behind the chart
 
     return rememberDefaultCartesianMarker(
         label = rememberTextComponent(),

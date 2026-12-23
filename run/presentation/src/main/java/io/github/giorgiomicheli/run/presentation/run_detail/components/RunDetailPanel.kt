@@ -1,6 +1,7 @@
 package io.github.giorgiomicheli.run.presentation.run_detail.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import io.github.giorgiomicheli.core.presentation.designsystem.ClockIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.GaugeIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.MountainIcon
@@ -26,7 +28,6 @@ import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
 import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyActionButton
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyMetric
-import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyOutlinedActionButton
 import io.github.giorgiomicheli.core.presentation.ui.UiText
 import io.github.giorgiomicheli.run.domain.TrackSample
 import io.github.giorgiomicheli.run.presentation.R
@@ -51,7 +52,13 @@ fun RunDetailPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
+            // Darker than the map, with a border that draws its outline
+            .background(MaterialTheme.colorScheme.background)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                shape = shape
+            )
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .padding(horizontal = Spacing.space5, vertical = Spacing.space6),
@@ -99,9 +106,10 @@ fun RunDetailPanel(
                 modifier = Modifier.weight(1f),
                 onClick = onShareClick
             )
-            RunlyOutlinedActionButton(
+            RunlyActionButton(
                 text = stringResource(R.string.delete_run),
                 isLoading = false,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.error,
                 modifier = Modifier.weight(1f),
                 onClick = onDeleteClick
