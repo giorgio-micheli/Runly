@@ -34,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,11 +41,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.giorgiomicheli.core.presentation.designsystem.AnalyticsIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.ArrowLeftIcon
-import io.github.giorgiomicheli.core.presentation.designsystem.BarlowCondensed
 import io.github.giorgiomicheli.core.presentation.designsystem.LogoIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.LogoutIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.R
 import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
+import io.github.giorgiomicheli.core.presentation.designsystem.Sizes
 import io.github.giorgiomicheli.core.presentation.designsystem.WordmarkStyle
 import io.github.giorgiomicheli.core.presentation.designsystem.components.util.DropDownItem
 
@@ -60,6 +59,7 @@ fun RunlyToolbar(
     onBackClick: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
+    avatarInitials: String? = null, // when present, the menu is opened by the avatar instead of the three dots
     startContent: (@Composable () -> Unit)? = null
 ) {
 
@@ -84,7 +84,9 @@ fun RunlyToolbar(
         },
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent
+            containerColor = Color.Transparent,
+            // The content scrolls under the bar, so it needs a solid color
+            scrolledContainerColor = MaterialTheme.colorScheme.background
         ),
         navigationIcon = {
             if (showBackButton) {
@@ -102,6 +104,7 @@ fun RunlyToolbar(
                 Box {
                     DropdownMenu(
                         expanded = isDropDownOpen,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         onDismissRequest = {
                             isDropDownOpen = false
                         }
@@ -129,28 +132,37 @@ fun RunlyToolbar(
                     IconButton(
                         onClick = { isDropDownOpen = true }
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(id = R.string.open_menu),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-//                        Box(
-//                            modifier = Modifier
-//                                .clip(CircleShape)
-//                                .background(MaterialTheme.colorScheme.outlineVariant)
-//                                .padding(10.dp)
-//                        ) {
-//                            Text(
-//                                text = "GM",
-//                                fontWeight = FontWeight.Bold,
-//                                color = MaterialTheme.colorScheme.onBackground
-//                            )
-//                        }
+                        if (avatarInitials != null) {
+                            RunlyAvatar(initials = avatarInitials)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(id = R.string.open_menu),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
         }
     )
+}
+
+@Composable
+private fun RunlyAvatar(initials: String) {
+    Box(
+        modifier = Modifier
+            .size(Sizes.avatar)
+            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = initials,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
 }
 
 @Preview

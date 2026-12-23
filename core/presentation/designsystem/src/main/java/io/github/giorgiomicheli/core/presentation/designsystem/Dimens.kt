@@ -65,6 +65,12 @@ object Sizes {
     /** RecordButton diameter on the Active run screen. */
     val record = 80.dp
 
+    /** User avatar in the top bar. */
+    val avatar = 40.dp
+
+    /** Height of the map in a run card. */
+    val mapThumbnail = 132.dp
+
     /** Run disc beside the floating NavBar. */
     val navRecord = 64.dp
 
