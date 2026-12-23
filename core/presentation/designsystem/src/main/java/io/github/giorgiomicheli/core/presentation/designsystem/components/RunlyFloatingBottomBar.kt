@@ -3,11 +3,14 @@ package io.github.giorgiomicheli.core.presentation.designsystem.components
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,10 +28,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,6 +57,8 @@ fun RunlyFloatingBottomBar(
     onStartRun: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -60,27 +67,52 @@ fun RunlyFloatingBottomBar(
         horizontalArrangement = Arrangement.spacedBy(Spacing.space3),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .height(Sizes.navBar)
                 .background(MaterialTheme.colorScheme.surface, CircleShape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                 .padding(6.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.space1)
         ) {
-            Tab.entries.forEach { tab ->
-                TabItem(
-                    tab = tab,
-                    selected = tab == selected,
-                    onClick = { onSelect(tab) },
-                    modifier = Modifier.weight(1f)
-                )
+            SelectedTabBackground(selected = selected)
+            Row(modifier = Modifier.selectableGroup()) {
+                Tab.entries.forEach { tab ->
+                    TabItem(
+                        tab = tab,
+                        selected = tab == selected,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onSelect(tab)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
         RunButton(onStartRun)
     }
+}
+
+/*
+    Slides below the selected tab
+ */
+@Composable
+private fun BoxScope.SelectedTabBackground(selected: Tab) {
+    // -1 is the left side of the bar, 1 the right one
+    val position by animateFloatAsState(
+        targetValue = if (selected == Tab.Runs) -1f else 1f,
+        animationSpec = tween(durationMillis = 350),
+        label = "selectedTabPosition"
+    )
+
+    Box(
+        modifier = Modifier
+            .align(BiasAlignment(horizontalBias = position, verticalBias = 0f))
+            .fillMaxWidth(0.5f)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+    )
 }
 
 @Composable
@@ -90,37 +122,46 @@ private fun TabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-        label = "tabBackground"
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "tabIcon"
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "tabText"
     )
 
     Column(
         modifier = modifier
             .fillMaxHeight()
             .clip(CircleShape)
-            .background(background)
-            .selectable(selected = selected, onClick = onClick, role = Role.Tab),
+            .selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = null, // the ripple would cover the background that slides
+                role = Role.Tab,
+                onClick = onClick
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
             painter = painterResource(tab.icon),
             contentDescription = null,
-            tint = if (selected) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            tint = iconColor,
             modifier = Modifier.size(Sizes.iconMd)
         )
         Text(
             text = stringResource(id = tab.label),
-            color = if (selected) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = textColor,
             style = MaterialTheme.typography.bodySmall
         )
     }
