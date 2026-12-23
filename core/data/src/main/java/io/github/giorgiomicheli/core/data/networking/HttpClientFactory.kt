@@ -42,7 +42,8 @@ class HttpClientFactory(
                         Timber.d(message)
                     }
                 }
-                level = LogLevel.ALL
+                // Only the url and the status code: headers and bodies contain passwords and tokens
+                level = LogLevel.INFO
             }
             defaultRequest {
                 contentType(ContentType.Application.Json)
