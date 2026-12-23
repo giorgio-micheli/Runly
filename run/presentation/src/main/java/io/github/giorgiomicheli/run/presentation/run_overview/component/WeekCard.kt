@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -120,8 +121,14 @@ private fun FullWeekCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             WeekDistance(distanceKm = week.distanceKm)
-            if (week.comparison != null) {
-                RunlyBadge(text = week.comparison, icon = TrendIcon)
+            if (week.comparisonKm != null) {
+                val isDecreasing = week.comparisonKm.startsWith("-")
+                RunlyBadge(
+                    text = stringResource(id = R.string.km_vs_last_week, week.comparisonKm),
+                    icon = TrendIcon,
+                    // The arrow points up, so we flip it when the distance decreases
+                    iconModifier = Modifier.scale(scaleX = 1f, scaleY = if (isDecreasing) -1f else 1f)
+                )
             }
         }
 
@@ -246,7 +253,7 @@ private val previewWeek = WeekSummaryUi(
         WeekDayUi("S", 1f, true),
         WeekDayUi("S", 0f, false)
     ),
-    comparison = "+3.2 km vs last week"
+    comparisonKm = "+3.2"
 )
 
 @Preview

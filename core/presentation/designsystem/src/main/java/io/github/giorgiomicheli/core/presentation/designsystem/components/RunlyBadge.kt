@@ -28,6 +28,7 @@ fun RunlyBadge(
     text: String,
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
@@ -42,7 +43,7 @@ fun RunlyBadge(
             imageVector = icon,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(16.dp)
+            modifier = iconModifier.size(16.dp)
         )
         Text(
             text = text,

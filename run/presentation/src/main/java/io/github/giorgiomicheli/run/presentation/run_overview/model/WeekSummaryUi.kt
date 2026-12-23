@@ -6,8 +6,8 @@ data class WeekSummaryUi(
     val time: String = "0:00",
     val pace: String = "-",
     val days: List<WeekDayUi> = emptyList(),
-    // TODO: compare with the previous week, e.g. "+3.2 km vs last week". The badge is hidden when null
-    val comparison: String? = null
+    // Difference with the previous week, e.g. "+3.2". The badge is hidden when null
+    val comparisonKm: String? = null
 )
 
 data class WeekDayUi(

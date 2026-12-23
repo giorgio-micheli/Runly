@@ -62,4 +62,5 @@
     <string name="open_full_map">Open full map</string>
     <string name="close_map">Close map</string>
     <string name="fit_route">Show the whole route</string>
+    <string name="km_vs_last_week">%1$s km vs last week</string>
 </resources>
