@@ -39,6 +39,7 @@ import io.github.giorgiomicheli.run.presentation.run_detail.components.FullScree
 import io.github.giorgiomicheli.run.presentation.run_detail.components.RunDetailMap
 import io.github.giorgiomicheli.run.presentation.run_detail.components.RunDetailPanel
 import io.github.giorgiomicheli.run.presentation.run_detail.components.previewRunDetail
+import io.github.giorgiomicheli.run.presentation.run_detail.share.ShareRunDialog
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -68,6 +69,7 @@ private fun RunDetailScreen(
     onBackClick: () -> Unit
 ) {
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var showShareDialog by rememberSaveable { mutableStateOf(false) }
     var isMapFullScreen by rememberSaveable { mutableStateOf(false) }
     var fitRequests by remember { mutableIntStateOf(0) }
     // Height of the panel or, in full screen, of the card with the chart
@@ -138,6 +140,7 @@ private fun RunDetailScreen(
                             samples = state.samples,
                             selectedIndex = state.selectedIndex,
                             onSampleSelected = { onAction(RunDetailAction.OnSampleSelected(it)) },
+                            onShareClick = { showShareDialog = true },
                             onDeleteClick = { showDeleteDialog = true },
                             modifier = measureBottom.fillMaxHeight(0.55f)
                         )
@@ -157,6 +160,14 @@ private fun RunDetailScreen(
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(Spacing.space4)
+        )
+    }
+
+    if (showShareDialog && state.run != null) {
+        ShareRunDialog(
+            run = state.run,
+            track = state.track,
+            onDismiss = { showShareDialog = false }
         )
     }
 

@@ -63,4 +63,8 @@
     <string name="close_map">Close map</string>
     <string name="fit_route">Show the whole route</string>
     <string name="km_vs_last_week">%1$s km vs last week</string>
+    <string name="share">Share</string>
+    <string name="close">Close</string>
+    <string name="app_brand">Runly</string>
+    <string name="error_share_image">Couldn\'t create the image to share</string>
 </resources>

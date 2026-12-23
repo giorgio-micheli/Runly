@@ -12,6 +12,17 @@
 
         <service android:name=".active_run.service.ActiveRunService"
             android:foregroundServiceType="location" />
+
+        <!-- Lets the other apps read the image of a shared run -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
     </application>
 
 </manifest>

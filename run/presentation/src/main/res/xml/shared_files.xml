@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder that the FileProvider can share with the other apps -->
+<paths>
+    <cache-path name="shared_runs" path="shared_runs/" />
+</paths>

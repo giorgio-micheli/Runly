@@ -24,6 +24,7 @@ import io.github.giorgiomicheli.core.presentation.designsystem.MountainIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.Radius
 import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
 import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
+import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyActionButton
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyMetric
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyOutlinedActionButton
 import io.github.giorgiomicheli.core.presentation.ui.UiText
@@ -40,6 +41,7 @@ fun RunDetailPanel(
     samples: List<TrackSample>,
     selectedIndex: Int?,
     onSampleSelected: (Int) -> Unit,
+    onShareClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,13 +90,23 @@ fun RunDetailPanel(
                 onSampleSelected = onSampleSelected
             )
         }
-        RunlyOutlinedActionButton(
-            text = stringResource(R.string.delete_run),
-            isLoading = false,
-            contentColor = MaterialTheme.colorScheme.error,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onDeleteClick
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.space3)) {
+            RunlyActionButton(
+                text = stringResource(R.string.share),
+                isLoading = false,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+                onClick = onShareClick
+            )
+            RunlyOutlinedActionButton(
+                text = stringResource(R.string.delete_run),
+                isLoading = false,
+                contentColor = MaterialTheme.colorScheme.error,
+                modifier = Modifier.weight(1f),
+                onClick = onDeleteClick
+            )
+        }
     }
 }
 
@@ -178,6 +190,7 @@ private fun RunDetailPanelPreview() {
             samples = emptyList(),
             selectedIndex = null,
             onSampleSelected = {},
+            onShareClick = {},
             onDeleteClick = {}
         )
     }
