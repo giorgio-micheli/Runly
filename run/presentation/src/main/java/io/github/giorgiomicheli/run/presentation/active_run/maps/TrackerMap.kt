@@ -45,6 +45,7 @@ import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
 import io.github.giorgiomicheli.core.presentation.designsystem.RunIcon
 import io.github.giorgiomicheli.run.presentation.R
+import io.github.giorgiomicheli.run.presentation.maps.RunlyPolylines
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

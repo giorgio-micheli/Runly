@@ -37,6 +37,9 @@ val Amber = Color(0xFFF6C445)            // warning
 val Crimson = Color(0xFFFF5C7A)          // danger
 val CrimsonSoft = Color(0xFF3A1722)      // danger-soft
 
+// Map, same colors as run/presentation/src/main/res/raw/map_style.json
+val MapGround = Color(0xFF141414)
+
 // Scala del ritmo
 val PaceSlow = Color(0xFF96622F)
 val PaceSteady = Color(0xFFDCB46A)

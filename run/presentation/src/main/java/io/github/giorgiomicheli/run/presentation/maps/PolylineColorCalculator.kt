@@ -1,8 +1,11 @@
-package io.github.giorgiomicheli.run.presentation.active_run.maps
+package io.github.giorgiomicheli.run.presentation.maps
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import io.github.giorgiomicheli.core.presentation.designsystem.PaceFast
+import io.github.giorgiomicheli.core.presentation.designsystem.PaceSlow
+import io.github.giorgiomicheli.core.presentation.designsystem.PaceSteady
 import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
 import kotlin.math.abs
 import kotlin.time.DurationUnit
@@ -19,7 +22,7 @@ object PolylineColorCalculator {
         Handles the case where two points have the same timestamps. The velocity can't be calculated.
         We choose a fixed color for this case.
          */
-        if (seconds <= 0.0) return Color.Green
+        if (seconds <= 0.0) return PaceSlow
 
         val speedKmh = (distanceMeters / seconds) * 3.6
 
@@ -27,9 +30,9 @@ object PolylineColorCalculator {
             speedKmh = speedKmh,
             minSpeed = 5.0,
             maxSpeed = 20.0,
-            colorStart = Color.Green,
-            colorMid = Color.Yellow,
-            colorEnd = Color.Red
+            colorStart = PaceSlow,
+            colorMid = PaceSteady,
+            colorEnd = PaceFast
         )
 
     }
