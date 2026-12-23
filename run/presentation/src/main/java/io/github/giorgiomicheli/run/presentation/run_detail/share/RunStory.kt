@@ -81,7 +81,7 @@ fun RunStory(
             )
             Text(
                 text = run.dateTime,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

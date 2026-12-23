@@ -35,17 +35,25 @@ fun RouteDrawing(
         ).map { segment -> segment.map { it + Offset(padding, padding) } }
 
         segments.forEachIndexed { segmentIndex, points ->
+            // The GPS points are so close that thousands of tiny lines would overlap and make the
+            // borders jagged, so we skip the ones that are too near to the last one drawn
+            var lastIndex = 0
             for (index in 1 until points.size) {
-                drawLine(
-                    color = PolylineColorCalculator.locationsToColor(
-                        track[segmentIndex][index - 1],
-                        track[segmentIndex][index]
-                    ),
-                    start = points[index - 1],
-                    end = points[index],
-                    strokeWidth = 6.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
+                val distance = (points[index] - points[lastIndex]).getDistance()
+                val isLastPoint = index == points.lastIndex
+                if (distance >= 4.dp.toPx() || isLastPoint) {
+                    drawLine(
+                        color = PolylineColorCalculator.locationsToColor(
+                            track[segmentIndex][lastIndex],
+                            track[segmentIndex][index]
+                        ),
+                        start = points[lastIndex],
+                        end = points[index],
+                        strokeWidth = 6.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    lastIndex = index
+                }
             }
         }
 
