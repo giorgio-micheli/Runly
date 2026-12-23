@@ -57,6 +57,9 @@ class RunOverviewViewModel(
 
     fun onAction(action: RunOverviewAction) {
         when (action) {
+            is RunOverviewAction.OnWeekCardClick -> {
+                state = state.copy(isWeekCardExpanded = !state.isWeekCardExpanded)
+            }
             is RunOverviewAction.DeleteRun -> {
                 viewModelScope.launch {
                     runRepository.deleteRun(action.runUi.id)

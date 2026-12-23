@@ -29,6 +29,8 @@
     <string name="evening_run">Evening run</string>
     <string name="night_run">Night run</string>
     <string name="this_week">This week</string>
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
     <string name="recent_runs">Recent runs</string>
     <string name="runs">Runs</string>
     <string name="time">Time</string>

@@ -7,5 +7,6 @@ import io.github.giorgiomicheli.run.presentation.run_overview.model.WeekSummaryU
 
 data class RunOverviewState(
     val runs: List<RunUi> = emptyList(),
-    val weekSummary: WeekSummaryUi = emptyList<Run>().toWeekSummaryUi()
+    val weekSummary: WeekSummaryUi = emptyList<Run>().toWeekSummaryUi(),
+    val isWeekCardExpanded: Boolean = true
 )
