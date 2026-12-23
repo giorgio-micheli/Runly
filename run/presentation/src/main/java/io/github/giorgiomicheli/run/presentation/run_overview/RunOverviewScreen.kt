@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,12 +37,19 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * @param contentPadding the space covered by the bars of the home screen
+ * @param onRunsEmpty called when there are no runs, e.g. after deleting the last one
  */
 @Composable
 fun RunOverviewScreenRoot(
     viewModel: RunOverviewViewModel = koinViewModel(),
-    contentPadding: PaddingValues
+    contentPadding: PaddingValues,
+    onRunsEmpty: () -> Unit
 ) {
+    val hasNoRuns = viewModel.state.runs.isEmpty()
+    LaunchedEffect(hasNoRuns) {
+        if (hasNoRuns) onRunsEmpty()
+    }
+
     RunOverviewScreen(
         state = viewModel.state,
         contentPadding = contentPadding,
@@ -72,6 +80,7 @@ private fun RunOverviewScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = state.runs.isNotEmpty(),
         contentPadding = contentPadding.plus(
             PaddingValues(horizontal = Spacing.space4, vertical = Spacing.space3)
         ),

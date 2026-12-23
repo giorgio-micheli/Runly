@@ -4,6 +4,7 @@ package io.github.giorgiomicheli.runly.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,6 +35,7 @@ import io.github.giorgiomicheli.core.presentation.designsystem.components.util.D
 import io.github.giorgiomicheli.core.presentation.ui.R
 import io.github.giorgiomicheli.run.presentation.run_overview.RunOverviewScreenRoot
 import io.github.giorgiomicheli.runly.navigation.durata
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 // TODO: replace with the user's real initials when the profile screen is added
@@ -59,6 +62,20 @@ fun HomeScreen(
     LaunchedEffect(currentTab) {
         scrollBehavior.state.heightOffset = 0f
         scrollBehavior.state.contentOffset = 0f
+    }
+
+    // Without runs the screen doesn't scroll, so the user couldn't bring back a hidden top bar
+    val scope = rememberCoroutineScope()
+    val showTopBar: () -> Unit = {
+        scope.launch {
+            scrollBehavior.state.contentOffset = 0f
+            animate(
+                initialValue = scrollBehavior.state.heightOffset,
+                targetValue = 0f
+            ) { value, _ ->
+                scrollBehavior.state.heightOffset = value
+            }
+        }
     }
 
     RunlyScaffold(
@@ -106,7 +123,10 @@ fun HomeScreen(
             label = "tabTransition"
         ) { tab ->
             when (tab) {
-                Tab.Runs -> RunOverviewScreenRoot(contentPadding = padding)
+                Tab.Runs -> RunOverviewScreenRoot(
+                    contentPadding = padding,
+                    onRunsEmpty = showTopBar
+                )
                 Tab.Analytics -> AnalyticsDashboardScreenRoot(contentPadding = padding)
             }
         }
