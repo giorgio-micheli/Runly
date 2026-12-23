@@ -6,12 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.run.Run
 import io.github.giorgiomicheli.core.domain.run.RunRepository
 import io.github.giorgiomicheli.core.domain.util.Result
 import io.github.giorgiomicheli.core.presentation.ui.asUiText
 import io.github.giorgiomicheli.run.domain.LocationDataCalculator
+import io.github.giorgiomicheli.run.domain.RunData
 import io.github.giorgiomicheli.run.domain.RunningTracker
 import io.github.giorgiomicheli.run.presentation.active_run.service.ActiveRunService
 import kotlinx.coroutines.channels.Channel
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlin.time.Duration
 
 class ActiveRunViewModel(
     private val runningTracker: RunningTracker,
@@ -107,14 +108,15 @@ class ActiveRunViewModel(
         runningTracker
             .runData
             .onEach {
-                state = state.copy(runData = it)
+                // While the run is being saved the tracker is reset, but we keep showing the final data
+                if (!state.isRunFinished) state = state.copy(runData = it)
             }
             .launchIn(viewModelScope)
 
         runningTracker
             .elapsedTime
             .onEach {
-                state = state.copy(elapsedTime = it)
+                if (!state.isRunFinished) state = state.copy(elapsedTime = it)
             }
             .launchIn(viewModelScope)
     }
@@ -130,27 +132,24 @@ class ActiveRunViewModel(
                  */
                 state = state.copy(shouldTrack = false)
 
-                if (!state.hasStartedRunning) {
+                // If the run couldn't be saved there's nothing left to do here, so the user can leave
+                val hasSaveFailed = state.isRunFinished && !state.isSavingRun
+                if (!state.hasStartedRunning || hasSaveFailed) {
                     backButtonPressed()
                 }
             }
             is ActiveRunAction.OnFinishRunClick -> {
                 if (state.isRunFinished) return
                 hasProcessedRun = false
+                // The run can be finished without pausing it first, so we also stop the time
                 state = state.copy(
+                    shouldTrack = false,
                     isSavingRun = true,
                     isRunFinished = true
                 )
             }
-            is ActiveRunAction.OnResumeRunClick -> {
-                // We can resume only if the geolocalization is enabled
-                if (state.isGeolocalizationEnabled) {
-                    state = state.copy(shouldTrack = true)
-                }
-            }
             is ActiveRunAction.OnToggleRunClick -> {
-                // Pausing is always allowed, starting/resuming only with the location enabled
-                if (state.shouldTrack || state.isGeolocalizationEnabled) {
+                if (state.canToggleRun) {
                     state = state.copy(
                         hasStartedRunning = true,
                         shouldTrack = !state.shouldTrack
@@ -161,6 +160,7 @@ class ActiveRunViewModel(
                 _hasLocationPermission.value = action.acceptedLocationPermission
 
                 state = state.copy(
+                    hasLocationPermission = action.acceptedLocationPermission,
                     showLocationRationale = action.showLocationRationale
                 )
             }
@@ -197,7 +197,9 @@ class ActiveRunViewModel(
                 isSavingRun = false,
                 isRunFinished = false,
                 hasStartedRunning = false,
-                shouldTrack = false
+                shouldTrack = false,
+                elapsedTime = Duration.ZERO,
+                runData = RunData()
             )
             viewModelScope.launch {
                 eventChannel.send(ActiveRunEvent.InvalidRun)
@@ -212,7 +214,8 @@ class ActiveRunViewModel(
                 dateTimeUtc = ZonedDateTime.now()
                     .withZoneSameInstant(ZoneId.of("UTC")),
                 distanceMeters = state.runData.distanceMeters,
-                location = state.currentLocation ?: Location(0.0, 0.0),
+                // The last recorded point: the current location is missing if the GPS has been turned off
+                location = locations.last { it.isNotEmpty() }.last().location.location,
                 maxSpeedKmh = LocationDataCalculator.getMaxSpeed(locations),
                 totalElevationMeters = LocationDataCalculator.getTotalElevationMeters(locations),
                 mapPictureUrl = null

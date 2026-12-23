@@ -4,12 +4,13 @@ import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,28 +23,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.Circle
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.awaitSnapshot
+import com.google.maps.android.compose.CameraMoveStartedReason
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapEffect
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MapsComposeExperimentalApi
 import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberMarkerState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
 import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
-import io.github.giorgiomicheli.core.presentation.designsystem.RunIcon
 import io.github.giorgiomicheli.run.presentation.R
 import io.github.giorgiomicheli.run.presentation.maps.RunlyPolylines
 import kotlinx.coroutines.Job
@@ -61,6 +62,9 @@ fun TrackerMap(
     isRunFinished: Boolean,
     currentLocation: Location?,
     locations: List<List<LocationTimestamp>>,
+    isFollowingUser: Boolean,
+    onUserMovedMap: () -> Unit,
+    bottomPadding: Dp, // part of the map covered by the run panel
     onSnapshot: (Bitmap?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -68,35 +72,20 @@ fun TrackerMap(
         MapStyleOptions.loadRawResourceStyle(context, R.raw.map_style)
     }
     val cameraPositionState = rememberCameraPositionState()
-    val markerState = rememberMarkerState()
+    val currentOnUserMovedMap by rememberUpdatedState(onUserMovedMap)
 
-    val markerPositionLatitude by animateFloatAsState(
-        targetValue = currentLocation?.latitude?.toFloat() ?: 0f,
-        animationSpec = tween(durationMillis = 500),
-        label = ""
-    )
-    val markerPositionLongitude by animateFloatAsState(
-        targetValue = currentLocation?.longitude?.toFloat() ?: 0f,
-        animationSpec = tween(durationMillis = 500),
-        label = ""
-    )
-
-    val markerPosition = remember(markerPositionLatitude, markerPositionLongitude) {
-        LatLng(markerPositionLatitude.toDouble(), markerPositionLongitude.toDouble())
-    }
-
-    /*
-    Listen to the changes of markerPosition and isRunFinished and everytime check if the run has
-    finished. If it hasn't then update the position
-     */
-    LaunchedEffect(markerPosition, isRunFinished) {
-        if (!isRunFinished) {
-            markerState.position = markerPosition
+    // When the user moves the map with a gesture, the camera stops following the position
+    LaunchedEffect(cameraPositionState.isMoving, cameraPositionState.cameraMoveStartedReason) {
+        if (
+            cameraPositionState.isMoving &&
+            cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE
+        ) {
+            currentOnUserMovedMap()
         }
     }
     // Animate the reposition of the camera everytime that the position change
-    LaunchedEffect(currentLocation, isRunFinished) {
-        if(currentLocation != null && !isRunFinished) {
+    LaunchedEffect(currentLocation, isRunFinished, isFollowingUser) {
+        if (currentLocation != null && !isRunFinished && isFollowingUser) {
             val latLng = LatLng(currentLocation.latitude, currentLocation.longitude)
             cameraPositionState.animate(
                 CameraUpdateFactory.newLatLngZoom(latLng, 16.7f)
@@ -154,7 +143,13 @@ fun TrackerMap(
         } else modifier,
         cameraPositionState = cameraPositionState,
         properties = MapProperties(mapStyleOptions = mapStyle),
-        uiSettings = MapUiSettings(zoomControlsEnabled = false)
+        uiSettings = MapUiSettings(
+            zoomControlsEnabled = false,
+            compassEnabled = false,
+            mapToolbarEnabled = false
+        ),
+        // The snapshot must use the whole map
+        contentPadding = PaddingValues(bottom = if (isRunFinished) 0.dp else bottomPadding)
     ) {
 
         RunlyPolylines(locations = locations)
@@ -209,27 +204,71 @@ fun TrackerMap(
             )
         }
 
+        val startPoint = locations.firstOrNull { it.isNotEmpty() }?.first()
+        if (startPoint != null) {
+            StartMarker(location = startPoint.location.location)
+        }
+
         if (!isRunFinished && currentLocation != null) {
-            MarkerComposable(
-                currentLocation,
-                state = markerState
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(35.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        modifier = Modifier
-                            .size(20.dp),
-                        imageVector = RunIcon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-            }
+            UserMarker(location = currentLocation)
+        }
+    }
+}
+
+/*
+    Ring on the point where the run started
+ */
+@Composable
+@GoogleMapComposable
+private fun StartMarker(location: Location) {
+    MarkerComposable(
+        state = rememberUpdatedMarkerState(LatLng(location.latitude, location.longitude)),
+        anchor = Offset(0.5f, 0.5f),
+        zIndex = 2f // above the route
+    ) {
+        Box(
+            modifier = Modifier
+                .size(16.dp)
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+        )
+    }
+}
+
+/*
+    Live position of the user, it slides from a position to the next one
+ */
+@Composable
+@GoogleMapComposable
+private fun UserMarker(location: Location) {
+    val latitude by animateFloatAsState(
+        targetValue = location.latitude.toFloat(),
+        animationSpec = tween(durationMillis = 500),
+        label = "markerLatitude"
+    )
+    val longitude by animateFloatAsState(
+        targetValue = location.longitude.toFloat(),
+        animationSpec = tween(durationMillis = 500),
+        label = "markerLongitude"
+    )
+
+    MarkerComposable(
+        state = rememberUpdatedMarkerState(LatLng(latitude.toDouble(), longitude.toDouble())),
+        anchor = Offset(0.5f, 0.5f),
+        zIndex = 3f
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), CircleShape), // halo
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    .border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+            )
         }
     }
 }
