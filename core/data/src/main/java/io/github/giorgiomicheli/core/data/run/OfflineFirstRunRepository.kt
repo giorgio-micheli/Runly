@@ -6,6 +6,7 @@ import io.github.giorgiomicheli.core.database.mappers.toDomain
 import io.github.giorgiomicheli.core.domain.SessionStorage
 import io.github.giorgiomicheli.core.domain.run.LocalRunDataSource
 import io.github.giorgiomicheli.core.domain.run.RemoteRunDataSource
+import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
 import io.github.giorgiomicheli.core.domain.run.Run
 import io.github.giorgiomicheli.core.domain.run.RunId
 import io.github.giorgiomicheli.core.domain.run.RunRepository
@@ -61,9 +62,14 @@ class OfflineFirstRunRepository(
         }
     }
 
-    override suspend fun upsertRun(run: Run, mapPicture: ByteArray): EmptyResult<DataFailure> {
-        // We insert the newly created run in the local database
-        val localResult = localRunDataSource.upsertRun(run)
+    override suspend fun upsertRun(
+        run: Run,
+        mapPicture: ByteArray,
+        track: List<List<LocationTimestamp>>
+    ): EmptyResult<DataFailure> {
+        // We insert the newly created run in the local database. The back-end doesn't support the track yet,
+        // so it stays only on this device
+        val localResult = localRunDataSource.upsertRunWithTrack(run, track)
         // If the disk is full we return
         if (localResult !is Result.Success) return localResult.asEmptyDataResult()
 

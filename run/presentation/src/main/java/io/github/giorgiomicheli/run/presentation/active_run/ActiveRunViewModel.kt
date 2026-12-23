@@ -220,7 +220,7 @@ class ActiveRunViewModel(
 
             runningTracker.finishRun()
 
-            when(val result = runRepository.upsertRun(run, mapPictureBytes)) {
+            when(val result = runRepository.upsertRun(run, mapPictureBytes, locations)) {
                 is Result.Failure -> {
                     eventChannel.send(ActiveRunEvent.Error(result.failure.asUiText()))
                 }
