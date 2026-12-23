@@ -185,9 +185,10 @@ class ActiveRunViewModel(
 
     private fun finishRun(mapPictureBytes: ByteArray) {
         val locations = state.runData.locations
-        // We consider a valid run to have at least two locations
+        // We consider a valid run to have at least two locations in one of its segments (there's a new
+        // segment after every pause, so the first one may be too short even in a long run),
         // otherwise we can't calculate speed and all the other parameters based only on one point in the map.
-        if (locations.isEmpty() || locations.first().size <= 1) {
+        if (locations.none { it.size > 1 }) {
             runningTracker.finishRun()
             if (_hasLocationPermission.value) {
                 runningTracker.startObservingLocation()
