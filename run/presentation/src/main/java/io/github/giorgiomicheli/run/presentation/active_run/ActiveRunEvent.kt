@@ -7,5 +7,6 @@ sealed interface ActiveRunEvent {
     data class Error(val error: UiText): ActiveRunEvent
     data class RunSaved(val runId: RunId): ActiveRunEvent
     data object BackButtonPressed: ActiveRunEvent
+    data object RunDiscarded: ActiveRunEvent
     data object InvalidRun: ActiveRunEvent
 }

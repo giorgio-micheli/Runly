@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -46,6 +45,7 @@ import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
 import io.github.giorgiomicheli.core.presentation.designsystem.Sizes
 import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
 import io.github.giorgiomicheli.core.presentation.designsystem.StopIcon
+import io.github.giorgiomicheli.core.presentation.designsystem.TrashIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyMetric
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyRecordButton
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyRoundButton
@@ -68,6 +68,7 @@ fun RunPanel(
     onExpandedChange: (Boolean) -> Unit,
     onToggleRunClick: () -> Unit,
     onFinishClick: () -> Unit,
+    onDiscardClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // How much the finger has moved: positive when it goes down
@@ -107,7 +108,8 @@ fun RunPanel(
                 ExpandedContent(
                     state = state,
                     onToggleRunClick = onToggleRunClick,
-                    onFinishClick = onFinishClick
+                    onFinishClick = onFinishClick,
+                    onDiscardClick = onDiscardClick
                 )
             } else {
                 CollapsedContent(
@@ -151,7 +153,8 @@ private fun Handle(
 private fun ExpandedContent(
     state: ActiveRunState,
     onToggleRunClick: () -> Unit,
-    onFinishClick: () -> Unit
+    onFinishClick: () -> Unit,
+    onDiscardClick: () -> Unit
 ) {
     Column {
         RunlyMetric(
@@ -219,8 +222,19 @@ private fun ExpandedContent(
                 ButtonLabel(text = state.recordLabel())
             }
             if (state.hasStartedRunning) {
-                // As wide as the finish button, it keeps the main button in the center
-                Spacer(modifier = Modifier.width(Sizes.roundButton))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.space2)
+                ) {
+                    RunlyRoundButton(
+                        icon = TrashIcon,
+                        contentDescription = stringResource(R.string.discard),
+                        size = Sizes.roundButton,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        onClick = onDiscardClick
+                    )
+                    ButtonLabel(text = stringResource(R.string.discard))
+                }
             }
         }
     }
@@ -385,7 +399,8 @@ private fun RunPanelExpandedPreview() {
             isExpanded = true,
             onExpandedChange = {},
             onToggleRunClick = {},
-            onFinishClick = {}
+            onFinishClick = {},
+            onDiscardClick = {}
         )
     }
 }
@@ -399,7 +414,8 @@ private fun RunPanelCollapsedPreview() {
             isExpanded = false,
             onExpandedChange = {},
             onToggleRunClick = {},
-            onFinishClick = {}
+            onFinishClick = {},
+            onDiscardClick = {}
         )
     }
 }

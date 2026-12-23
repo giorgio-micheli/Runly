@@ -15,7 +15,8 @@ data class ActiveRunState(
     val isRunFinished: Boolean = false,
     val isSavingRun: Boolean = false,
     val showLocationRationale: Boolean = false,
-    val showNotificationRationale: Boolean = false
+    val showNotificationRationale: Boolean = false,
+    val showDiscardDialog: Boolean = false
 ) {
     val isPaused: Boolean
         get() = hasStartedRunning && !shouldTrack

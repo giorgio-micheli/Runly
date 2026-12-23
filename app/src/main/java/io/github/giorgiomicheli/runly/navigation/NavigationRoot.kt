@@ -164,7 +164,8 @@ fun NavigationRoot(
 
                     },
                     onBackClick = {
-                        backStack.removeLastOrNull()
+                        // Removes only this screen, even with a quick double tap
+                        backStack.remove(AppRoute.ActiveRun)
                     },
                     onFinish = { runId ->
                         // The detail takes the place of the active run, so back goes to the home

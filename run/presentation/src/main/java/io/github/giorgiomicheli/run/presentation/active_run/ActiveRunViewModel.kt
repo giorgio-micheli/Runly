@@ -124,19 +124,20 @@ class ActiveRunViewModel(
     fun onAction(action: ActiveRunAction) {
         when(action) {
             is ActiveRunAction.OnBackClick -> {
-                /*
-                    When the user click the back button during an active run
-                    we will just pause the run instead of going back to the previous screen.
-                    The user can come back to the runOverview screen only if he finishes the run.
-                    If the user hasn't started a run we of course allow him to go back and change screen.
-                 */
-                state = state.copy(shouldTrack = false)
-
                 // If the run couldn't be saved there's nothing left to do here, so the user can leave
                 val hasSaveFailed = state.isRunFinished && !state.isSavingRun
+
                 if (!state.hasStartedRunning || hasSaveFailed) {
                     backButtonPressed()
+                } else {
+                    pauseAndAskToDiscard()
                 }
+            }
+            is ActiveRunAction.OnDiscardClick -> pauseAndAskToDiscard()
+            is ActiveRunAction.OnDiscardConfirm -> discardRun()
+            is ActiveRunAction.OnDiscardDismiss -> {
+                // The run stays paused, the user decides when to resume it
+                state = state.copy(showDiscardDialog = false)
             }
             is ActiveRunAction.OnFinishRunClick -> {
                 if (state.isRunFinished) return
@@ -233,6 +234,29 @@ class ActiveRunViewModel(
             }
 
             state = state.copy(isSavingRun = false)
+        }
+    }
+
+    private fun pauseAndAskToDiscard() {
+        // The run is being saved, it's too late to discard it
+        if (state.isRunFinished) return
+
+        state = state.copy(
+            shouldTrack = false,
+            showDiscardDialog = true
+        )
+    }
+
+    // Deletes the data of the run without saving it
+    private fun discardRun() {
+        runningTracker.finishRun()
+        state = state.copy(
+            showDiscardDialog = false,
+            hasStartedRunning = false,
+            shouldTrack = false
+        )
+        viewModelScope.launch {
+            eventChannel.send(ActiveRunEvent.RunDiscarded)
         }
     }
 

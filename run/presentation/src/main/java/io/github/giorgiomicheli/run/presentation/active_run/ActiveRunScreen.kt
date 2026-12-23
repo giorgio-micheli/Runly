@@ -72,6 +72,11 @@ fun ActiveRunScreenRoot(
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is ActiveRunEvent.BackButtonPressed -> onBackClick()
+            is ActiveRunEvent.RunDiscarded -> {
+                // The run is over, so the foreground service and its notification must stop too
+                onServiceToggle(false)
+                onBackClick()
+            }
             is ActiveRunEvent.Error -> {
                 Toast.makeText(
                     context,
@@ -199,7 +204,8 @@ private fun ActiveRunScreen(
         if (state.isRunFinished) onServiceToggle(false)
     }
 
-    // During a run the back gesture does the same as the back button: it only pauses the run
+    // During a run the back gesture does the same as the back button: it pauses the run and asks
+    // if it must be discarded
     BackHandler(enabled = state.hasStartedRunning) {
         onAction(ActiveRunAction.OnBackClick)
     }
@@ -270,11 +276,38 @@ private fun ActiveRunScreen(
                 onExpandedChange = { isPanelExpanded = it },
                 onToggleRunClick = { onAction(ActiveRunAction.OnToggleRunClick) },
                 onFinishClick = { showFinishDialog = true },
+                onDiscardClick = { onAction(ActiveRunAction.OnDiscardClick) },
                 modifier = Modifier.onSizeChanged {
                     panelHeight = with(density) { it.height.toDp() }
                 }
             )
         }
+    }
+
+    if (state.showDiscardDialog) {
+        RunlyDialog(
+            title = stringResource(R.string.discard_run_title),
+            description = stringResource(R.string.discard_run_description),
+            onDismiss = { onAction(ActiveRunAction.OnDiscardDismiss) },
+            primaryButton = {
+                RunlyActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.discard),
+                    isLoading = false,
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                    onClick = { onAction(ActiveRunAction.OnDiscardConfirm) }
+                )
+            },
+            secondaryButton = {
+                RunlyOutlinedActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.keep),
+                    isLoading = false,
+                    onClick = { onAction(ActiveRunAction.OnDiscardDismiss) }
+                )
+            }
+        )
     }
 
     // The run goes on (or stays paused) until the user confirms

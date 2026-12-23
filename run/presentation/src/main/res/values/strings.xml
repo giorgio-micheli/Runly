@@ -67,4 +67,7 @@
     <string name="close">Close</string>
     <string name="app_brand">Runly</string>
     <string name="error_share_image">Couldn\'t create the image to share</string>
+    <string name="discard">Discard</string>
+    <string name="discard_run_title">Discard this run?</string>
+    <string name="discard_run_description">The run is paused. If you discard it, it won\'t be saved and you can\'t recover it.</string>
 </resources>
