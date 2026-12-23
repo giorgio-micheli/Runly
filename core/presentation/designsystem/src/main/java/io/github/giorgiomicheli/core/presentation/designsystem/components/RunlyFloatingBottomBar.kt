@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -51,12 +52,11 @@ fun RunlyFloatingBottomBar(
     onStartRun: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // The system bars padding is already applied by the Scaffold in MainActivity
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.space4)
-            .padding(top = Spacing.space3, bottom = Spacing.space5),
+            .navigationBarsPadding()
+            .padding(horizontal = Spacing.space4, vertical = Spacing.space3),
         horizontalArrangement = Arrangement.spacedBy(Spacing.space3),
         verticalAlignment = Alignment.CenterVertically
     ) {

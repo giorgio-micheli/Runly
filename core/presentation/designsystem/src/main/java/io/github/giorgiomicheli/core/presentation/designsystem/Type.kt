@@ -43,6 +43,15 @@ val HeroTitleStyle = TextStyle(
 
 private val tabular = "tnum"
 
+/** Values above the bars of a chart. */
+val ChartValueStyle = TextStyle(
+    fontFamily = BarlowCondensed,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 16.sp,
+    lineHeight = 18.sp,
+    fontFeatureSettings = tabular,
+)
+
 val typography = Typography(
     displayLarge = TextStyle(fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold, fontSize = 72.sp, lineHeight = 68.sp, fontFeatureSettings = tabular),   // metric-xl
     displayMedium = TextStyle(fontFamily = BarlowCondensed, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 44.sp, fontFeatureSettings = tabular),  // metric-lg
