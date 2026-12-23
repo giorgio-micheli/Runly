@@ -9,6 +9,7 @@ import io.github.giorgiomicheli.core.domain.SessionStorage
 import io.github.giorgiomicheli.core.domain.run.RunRepository
 import io.github.giorgiomicheli.core.domain.run.SyncRunScheduler
 import io.github.giorgiomicheli.run.presentation.run_overview.mapper.toRunUi
+import io.github.giorgiomicheli.run.presentation.run_overview.mapper.toWeekSummaryUi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.launchIn
@@ -42,7 +43,10 @@ class RunOverviewViewModel(
         // onEach intermediate flow operator
         runRepository.getRuns().onEach { runs ->
             val runsUi = runs.map { it.toRunUi() }
-            state = state.copy(runs = runsUi)
+            state = state.copy(
+                runs = runsUi,
+                weekSummary = runs.toWeekSummaryUi()
+            )
         }.launchIn(viewModelScope)
 
         // executed only one time, it's not a flow

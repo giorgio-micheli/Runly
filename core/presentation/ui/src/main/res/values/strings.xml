@@ -34,8 +34,8 @@
     <string name="error_email_password_incorrect">The email or password is incorrect</string>
     <string name="analytics">Analytics</string>
     <string name="logout">Logout</string>
-    <string name="empty_overview_screen_text">Your list of saved runs is currently empty. Take your first run and have fun!</string>
-    <string name="empty_overview_screen_title">No runs yet!</string>
+    <string name="empty_overview_screen_text">Your first route will be drawn here as you move.</string>
+    <string name="empty_overview_screen_title">No runs yet.</string>
     <string name="intro_avg_pace">avg pace</string>
     <string name="login_title">Welcome back.</string>
     <string name="login_subtitle">Sign in to pick up where you left off.</string>
