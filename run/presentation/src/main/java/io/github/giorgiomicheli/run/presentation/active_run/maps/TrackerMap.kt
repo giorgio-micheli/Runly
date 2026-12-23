@@ -47,11 +47,12 @@ import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.location.LocationTimestamp
 import io.github.giorgiomicheli.run.presentation.R
 import io.github.giorgiomicheli.run.presentation.maps.RunlyPolylines
+import io.github.giorgiomicheli.run.presentation.maps.StartMarker
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 private val SNAPSHOT_TIMEOUT = 5.seconds
 
@@ -212,26 +213,6 @@ fun TrackerMap(
         if (!isRunFinished && currentLocation != null) {
             UserMarker(location = currentLocation)
         }
-    }
-}
-
-/*
-    Ring on the point where the run started
- */
-@Composable
-@GoogleMapComposable
-private fun StartMarker(location: Location) {
-    MarkerComposable(
-        state = rememberUpdatedMarkerState(LatLng(location.latitude, location.longitude)),
-        anchor = Offset(0.5f, 0.5f),
-        zIndex = 2f // above the route
-    ) {
-        Box(
-            modifier = Modifier
-                .size(16.dp)
-                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                .border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-        )
     }
 }
 

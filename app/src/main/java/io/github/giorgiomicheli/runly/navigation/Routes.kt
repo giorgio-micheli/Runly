@@ -14,4 +14,6 @@ sealed interface AppRoute: NavKey {
     data object Home: AppRoute
     @Serializable
     data object ActiveRun: AppRoute
+    @Serializable
+    data class RunDetail(val runId: String): AppRoute
 }

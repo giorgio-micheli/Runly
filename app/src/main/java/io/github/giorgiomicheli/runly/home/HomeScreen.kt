@@ -48,6 +48,7 @@ private const val PLACEHOLDER_INITIALS = "GM"
 fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
     onStartRunClick: () -> Unit,
+    onRunClick: (runId: String) -> Unit,
     onLogoutClick: () -> Unit
 ) {
     var currentTab by rememberSaveable { mutableStateOf(Tab.Runs) }
@@ -125,6 +126,7 @@ fun HomeScreen(
             when (tab) {
                 Tab.Runs -> RunOverviewScreenRoot(
                     contentPadding = padding,
+                    onRunClick = onRunClick,
                     onRunsEmpty = showTopBar
                 )
                 Tab.Analytics -> AnalyticsDashboardScreenRoot(contentPadding = padding)

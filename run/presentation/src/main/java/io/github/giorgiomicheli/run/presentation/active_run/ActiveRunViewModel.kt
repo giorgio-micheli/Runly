@@ -228,7 +228,7 @@ class ActiveRunViewModel(
                     eventChannel.send(ActiveRunEvent.Error(result.failure.asUiText()))
                 }
                 is Result.Success -> {
-                    eventChannel.send(ActiveRunEvent.RunSaved)
+                    eventChannel.send(ActiveRunEvent.RunSaved(result.data))
                 }
             }
 

@@ -9,10 +9,10 @@ import io.github.giorgiomicheli.core.domain.run.RunRepository
 import io.github.giorgiomicheli.core.domain.run.SyncRunScheduler
 import io.github.giorgiomicheli.run.presentation.run_overview.mapper.toRunUi
 import io.github.giorgiomicheli.run.presentation.run_overview.mapper.toWeekSummaryUi
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.launch
 
 class RunOverviewViewModel(
     private val runRepository: RunRepository,
@@ -34,9 +34,12 @@ class RunOverviewViewModel(
          Whenever the runs table is updated this a new list of runs will arrive and
          will be displayed, until the viewModel exist in memory.
          */
-        // onEach intermediate flow operator
-        runRepository.getRuns().onEach { runs ->
-            val runsUi = runs.map { it.toRunUi() }
+        // combine runs every time that one of the two flows emits a new value
+        combine(
+            runRepository.getRuns(),
+            runRepository.getRunIdsWithTrack()
+        ) { runs, runIdsWithTrack ->
+            val runsUi = runs.map { it.toRunUi().copy(hasTrack = it.id in runIdsWithTrack) }
             state = state.copy(
                 runs = runsUi,
                 weekSummary = runs.toWeekSummaryUi()

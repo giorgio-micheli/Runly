@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.run.Run
+import io.github.giorgiomicheli.core.domain.run.RunId
 import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
 import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyBackground
@@ -31,18 +32,20 @@ import io.github.giorgiomicheli.run.presentation.run_overview.component.RunListI
 import io.github.giorgiomicheli.run.presentation.run_overview.component.WeekCard
 import io.github.giorgiomicheli.run.presentation.run_overview.mapper.toRunUi
 import io.github.giorgiomicheli.run.presentation.run_overview.mapper.toWeekSummaryUi
-import org.koin.androidx.compose.koinViewModel
 import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.minutes
+import org.koin.androidx.compose.koinViewModel
 
 /**
  * @param contentPadding the space covered by the bars of the home screen
+ * @param onRunClick opens the detail of a run
  * @param onRunsEmpty called when there are no runs, e.g. after deleting the last one
  */
 @Composable
 fun RunOverviewScreenRoot(
     viewModel: RunOverviewViewModel = koinViewModel(),
     contentPadding: PaddingValues,
+    onRunClick: (RunId) -> Unit,
     onRunsEmpty: () -> Unit
 ) {
     val hasNoRuns = viewModel.state.runs.isEmpty()
@@ -53,6 +56,7 @@ fun RunOverviewScreenRoot(
     RunOverviewScreen(
         state = viewModel.state,
         contentPadding = contentPadding,
+        onRunClick = onRunClick,
         onAction = viewModel::onAction
     )
 }
@@ -61,6 +65,7 @@ fun RunOverviewScreenRoot(
 private fun RunOverviewScreen(
     state: RunOverviewState,
     contentPadding: PaddingValues,
+    onRunClick: (RunId) -> Unit,
     onAction: (RunOverviewAction) -> Unit
 ) {
     val weekCardTransition = updateTransition(
@@ -112,6 +117,7 @@ private fun RunOverviewScreen(
                 RunListItem(
                     modifier = Modifier.animateItem(placementSpec = runPlacementSpec),
                     runUi = run,
+                    onClick = { onRunClick(run.id) },
                     onDeleteClick = {
                         onAction(RunOverviewAction.DeleteRun(run))
                     }
@@ -144,6 +150,7 @@ private fun RunOverviewScreenPreview() {
                     weekSummary = runs.toWeekSummaryUi()
                 ),
                 contentPadding = PaddingValues(),
+                onRunClick = {},
                 onAction = {}
             )
         }
@@ -158,6 +165,7 @@ private fun RunOverviewScreenEmptyPreview() {
             RunOverviewScreen(
                 state = RunOverviewState(),
                 contentPadding = PaddingValues(),
+                onRunClick = {},
                 onAction = {}
             )
         }

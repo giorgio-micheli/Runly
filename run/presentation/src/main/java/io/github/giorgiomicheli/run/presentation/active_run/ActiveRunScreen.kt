@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.giorgiomicheli.core.domain.run.RunId
 import io.github.giorgiomicheli.core.presentation.designsystem.LocateIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
 import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
@@ -63,7 +64,7 @@ fun ActiveRunScreenRoot(
     onServiceToggle: (isServiceRunning: Boolean) -> Unit,
     viewModel: ActiveRunViewModel = koinViewModel(),
     onBackClick: () -> Unit,
-    onFinish: () -> Unit,
+    onFinish: (RunId) -> Unit,
 ) {
     val context = LocalContext.current
     var runIsInvalid by remember { mutableStateOf(false) }
@@ -78,7 +79,7 @@ fun ActiveRunScreenRoot(
                     Toast.LENGTH_LONG
                 ).show()
             }
-            is ActiveRunEvent.RunSaved -> onFinish()
+            is ActiveRunEvent.RunSaved -> onFinish(event.runId)
             is ActiveRunEvent.InvalidRun -> { runIsInvalid = true }
         }
     }

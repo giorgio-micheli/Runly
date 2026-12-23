@@ -20,8 +20,9 @@ import io.github.giorgiomicheli.auth.presentation.login.LoginScreenRoot
 import io.github.giorgiomicheli.auth.presentation.register.RegisterScreenRoot
 import io.github.giorgiomicheli.run.presentation.active_run.ActiveRunScreenRoot
 import io.github.giorgiomicheli.run.presentation.active_run.service.ActiveRunService
-import io.github.giorgiomicheli.runly.home.HomeScreen
+import io.github.giorgiomicheli.run.presentation.run_detail.RunDetailScreenRoot
 import io.github.giorgiomicheli.runly.MainActivity
+import io.github.giorgiomicheli.runly.home.HomeScreen
 
 val durata = 400
 
@@ -126,6 +127,12 @@ fun NavigationRoot(
                     onStartRunClick = {
                         backStack.add(AppRoute.ActiveRun)
                     },
+                    onRunClick = { runId ->
+                        // A quick double tap must not open the detail twice
+                        if (backStack.lastOrNull() !is AppRoute.RunDetail) {
+                            backStack.add(AppRoute.RunDetail(runId))
+                        }
+                    },
                     onLogoutClick = {
                         backStack.clear()
                         backStack.add(AppRoute.Intro)
@@ -159,8 +166,19 @@ fun NavigationRoot(
                     onBackClick = {
                         backStack.removeLastOrNull()
                     },
-                    onFinish = {
+                    onFinish = { runId ->
+                        // The detail takes the place of the active run, so back goes to the home
                         backStack.removeLastOrNull()
+                        backStack.add(AppRoute.RunDetail(runId))
+                    }
+                )
+            }
+            entry<AppRoute.RunDetail> { route ->
+                RunDetailScreenRoot(
+                    runId = route.runId,
+                    onBackClick = {
+                        // Removes only this screen, even with a quick double tap
+                        backStack.remove(route)
                     }
                 )
             }

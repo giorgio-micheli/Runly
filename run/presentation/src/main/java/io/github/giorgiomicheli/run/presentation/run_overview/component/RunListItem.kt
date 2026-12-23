@@ -1,5 +1,6 @@
 package io.github.giorgiomicheli.run.presentation.run_overview.component
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import coil.compose.SubcomposeAsyncImage
 import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.run.Run
 import io.github.giorgiomicheli.core.presentation.designsystem.Amber
+import io.github.giorgiomicheli.core.presentation.designsystem.ChevronRightIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.CloudOffIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.MapIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.Radius
@@ -54,6 +56,7 @@ import kotlin.time.Duration.Companion.seconds
 fun RunListItem(
     modifier: Modifier = Modifier,
     runUi: RunUi,
+    onClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
     var showDropDown by remember {
@@ -72,7 +75,10 @@ fun RunListItem(
                 .clip(RoundedCornerShape(Radius.lg))
                 .background(MaterialTheme.colorScheme.surface)
                 .combinedClickable(
-                    onClick = {}, // TODO: open the run detail screen
+                    interactionSource = null,
+                    // Without a track there's nothing to open, so the card doesn't react to the tap
+                    indication = if (runUi.hasTrack) LocalIndication.current else null,
+                    onClick = { if (runUi.hasTrack) onClick() },
                     onLongClick = {
                         showDropDown = true
                     }
@@ -94,7 +100,8 @@ fun RunListItem(
             }
             RunHeader(
                 title = runUi.title.asString(),
-                dateTime = runUi.dateTime
+                dateTime = runUi.dateTime,
+                showArrow = runUi.hasTrack
             )
             RunStats(runUi = runUi)
         }
@@ -169,20 +176,33 @@ private fun MapImage(imageUrl: String?) {
 @Composable
 private fun RunHeader(
     title: String,
-    dateTime: String
+    dateTime: String,
+    showArrow: Boolean
 ) {
-    Column(modifier = Modifier.padding(horizontal = Spacing.space1)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(bottom = Spacing.space1)
-        )
-        Text(
-            text = dateTime,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    Row(
+        modifier = Modifier.padding(horizontal = Spacing.space1),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = Spacing.space1)
+            )
+            Text(
+                text = dateTime,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (showArrow) {
+            Icon(
+                imageVector = ChevronRightIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -228,7 +248,8 @@ private fun RunListItemPreview() {
                 maxSpeedKmh = 15.6234,
                 totalElevationMeters = 123,
                 mapPictureUrl = null
-            ).toRunUi().copy(isWaitingToSync = true),
+            ).toRunUi().copy(isWaitingToSync = true, hasTrack = true),
+            onClick = { },
             onDeleteClick = { }
         )
     }
