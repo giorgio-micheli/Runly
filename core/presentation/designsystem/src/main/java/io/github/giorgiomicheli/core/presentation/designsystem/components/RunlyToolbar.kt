@@ -2,14 +2,18 @@
 
 package io.github.giorgiomicheli.core.presentation.designsystem.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -39,9 +43,10 @@ import io.github.giorgiomicheli.core.presentation.designsystem.AnalyticsIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.ArrowLeftIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.LogoIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.LogoutIcon
-import io.github.giorgiomicheli.core.presentation.designsystem.Poppins
 import io.github.giorgiomicheli.core.presentation.designsystem.R
 import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
+import io.github.giorgiomicheli.core.presentation.designsystem.Sizes
+import io.github.giorgiomicheli.core.presentation.designsystem.WordmarkStyle
 import io.github.giorgiomicheli.core.presentation.designsystem.components.util.DropDownItem
 
 @Composable
@@ -53,6 +58,8 @@ fun RunlyToolbar(
     onMenuItemClick: (Int) -> Unit = {},
     onBackClick: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+    windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
+    avatarInitials: String? = null, // when present, the menu is opened by the avatar instead of the three dots
     startContent: (@Composable () -> Unit)? = null
 ) {
 
@@ -61,6 +68,7 @@ fun RunlyToolbar(
     }
     TopAppBar(
         modifier = modifier,
+        windowInsets = windowInsets,
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically
@@ -68,16 +76,17 @@ fun RunlyToolbar(
                 startContent?.invoke()
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = title,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontFamily = Poppins
+                    text = stringResource(id = R.string.runly).uppercase(),
+                    style = WordmarkStyle,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
         },
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent
+            containerColor = Color.Transparent,
+            // The content scrolls under the bar, so it needs a solid color
+            scrolledContainerColor = MaterialTheme.colorScheme.background
         ),
         navigationIcon = {
             if (showBackButton) {
@@ -95,6 +104,7 @@ fun RunlyToolbar(
                 Box {
                     DropdownMenu(
                         expanded = isDropDownOpen,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         onDismissRequest = {
                             isDropDownOpen = false
                         }
@@ -122,16 +132,37 @@ fun RunlyToolbar(
                     IconButton(
                         onClick = { isDropDownOpen = true }
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(id = R.string.open_menu),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (avatarInitials != null) {
+                            RunlyAvatar(initials = avatarInitials)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(id = R.string.open_menu),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
         }
     )
+}
+
+@Composable
+private fun RunlyAvatar(initials: String) {
+    Box(
+        modifier = Modifier
+            .size(Sizes.avatar)
+            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = initials,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
 }
 
 @Preview
@@ -146,7 +177,7 @@ private fun RunlyToolbarPreview() {
                 Icon(
                     modifier = Modifier.size(35.dp),
                     imageVector = LogoIcon,
-                    contentDescription = null
+                    contentDescription = null,
                 )
             },
             menuItems = listOf(

@@ -1,13 +1,17 @@
 package io.github.giorgiomicheli.run.presentation.run_overview.model
 
+import io.github.giorgiomicheli.core.presentation.ui.UiText
+
 data class RunUi(
     val id: String,
+    val title: UiText,
     val duration: String,
     val dateTime: String,
-    val distance: String,
-    val avgSpeed: String,
-    val maxSpeed: String,
+    val distanceKm: String,
     val pace: String,
-    val totalElevation: String,
-    val mapPictureUrl: String?
+    val mapPictureUrl: String?,
+    // Only the runs with a GPS track on this device can be opened
+    val hasTrack: Boolean = false,
+    // True until the run is sent to the back-end
+    val isWaitingToSync: Boolean = false
 )

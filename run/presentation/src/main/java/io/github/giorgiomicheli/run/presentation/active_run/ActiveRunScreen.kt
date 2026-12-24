@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package io.github.giorgiomicheli.run.presentation.active_run
 
 import android.Manifest
@@ -11,61 +9,62 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.giorgiomicheli.core.domain.run.RunId
+import io.github.giorgiomicheli.core.presentation.designsystem.LocateIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
-import io.github.giorgiomicheli.core.presentation.designsystem.StartIcon
-import io.github.giorgiomicheli.core.presentation.designsystem.StopIcon
+import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyActionButton
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyDialog
-import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyFloatingActionButton
 import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyOutlinedActionButton
-import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyScaffold
-import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyToolbar
+import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyRoundButton
 import io.github.giorgiomicheli.core.presentation.ui.ObserveAsEvents
 import io.github.giorgiomicheli.run.presentation.R
-import io.github.giorgiomicheli.run.presentation.active_run.components.LocationWarning
-import io.github.giorgiomicheli.run.presentation.active_run.components.RunDataCard
+import io.github.giorgiomicheli.run.presentation.active_run.components.ActiveRunTopBar
+import io.github.giorgiomicheli.run.presentation.active_run.components.RunPanel
 import io.github.giorgiomicheli.run.presentation.active_run.maps.TrackerMap
 import io.github.giorgiomicheli.run.presentation.active_run.service.ActiveRunService
 import io.github.giorgiomicheli.run.presentation.util.hasLocationPermission
 import io.github.giorgiomicheli.run.presentation.util.hasNotificationPermission
 import io.github.giorgiomicheli.run.presentation.util.shouldShowLocationPermissionRationale
 import io.github.giorgiomicheli.run.presentation.util.shouldShowNotificationPermissionRationale
-import org.koin.androidx.compose.koinViewModel
 import java.io.ByteArrayOutputStream
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun ActiveRunScreenRoot(
     onServiceToggle: (isServiceRunning: Boolean) -> Unit,
     viewModel: ActiveRunViewModel = koinViewModel(),
     onBackClick: () -> Unit,
-    onFinish: () -> Unit,
+    onFinish: (RunId) -> Unit,
 ) {
     val context = LocalContext.current
     var runIsInvalid by remember { mutableStateOf(false) }
@@ -73,6 +72,11 @@ fun ActiveRunScreenRoot(
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is ActiveRunEvent.BackButtonPressed -> onBackClick()
+            is ActiveRunEvent.RunDiscarded -> {
+                // The run is over, so the foreground service and its notification must stop too
+                onServiceToggle(false)
+                onBackClick()
+            }
             is ActiveRunEvent.Error -> {
                 Toast.makeText(
                     context,
@@ -80,7 +84,7 @@ fun ActiveRunScreenRoot(
                     Toast.LENGTH_LONG
                 ).show()
             }
-            is ActiveRunEvent.RunSaved -> onFinish()
+            is ActiveRunEvent.RunSaved -> onFinish(event.runId)
             is ActiveRunEvent.InvalidRun -> { runIsInvalid = true }
         }
     }
@@ -200,113 +204,135 @@ private fun ActiveRunScreen(
         if (state.isRunFinished) onServiceToggle(false)
     }
 
-    RunlyScaffold(
-        withGradient = false,
-        topAppBar = {
-            RunlyToolbar(
-                showBackButton = true,
-                title = stringResource(id = R.string.active_run),
-                onBackClick = {
-                    onAction(ActiveRunAction.OnBackClick)
-                },
-            )
-        },
-        floatingActionButton = {
-            RunlyFloatingActionButton(
-                icon = if (state.shouldTrack) StopIcon else StartIcon,
-                onClick = {
-                    onAction(ActiveRunAction.OnToggleRunClick)
-                },
-                enabled = state.shouldTrack || state.isGeolocalizationEnabled,
-                isRunning = state.shouldTrack,
-                iconSize = 20.dp,
-                contentDescription = if (state.shouldTrack) {
-                    stringResource(id = R.string.pause_run)
-                } else {
-                    stringResource(id = R.string.start_run)
-                }
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            TrackerMap(
-                modifier = Modifier
-                    .fillMaxSize(),
-                isRunFinished = state.isRunFinished,
-                currentLocation = state.currentLocation,
-                locations = state.runData.locations,
-                onSnapshot = { bitmap ->
-                    val imageByteArray = if (bitmap != null) {
-                        val stream = ByteArrayOutputStream()
-                        stream.use {
-                            bitmap.compress(
-                                Bitmap.CompressFormat.JPEG,
-                                80,
-                                it
-                            )
-                        }
-                        stream.toByteArray()
-                    } else {
-                        context.resources.openRawResource(R.raw.map_placeholder).use { it.readBytes() }
+    // During a run the back gesture does the same as the back button: it pauses the run and asks
+    // if it must be discarded
+    BackHandler(enabled = state.hasStartedRunning) {
+        onAction(ActiveRunAction.OnBackClick)
+    }
+
+    var isPanelExpanded by rememberSaveable { mutableStateOf(true) }
+    var showFinishDialog by rememberSaveable { mutableStateOf(false) }
+    // The camera follows the user until they move the map
+    var isFollowingUser by rememberSaveable { mutableStateOf(true) }
+    var panelHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        TrackerMap(
+            modifier = Modifier.fillMaxSize(),
+            isRunFinished = state.isRunFinished,
+            currentLocation = state.currentLocation,
+            locations = state.runData.locations,
+            isFollowingUser = isFollowingUser,
+            onUserMovedMap = { isFollowingUser = false },
+            bottomPadding = panelHeight,
+            onSnapshot = { bitmap ->
+                val imageByteArray = if (bitmap != null) {
+                    val stream = ByteArrayOutputStream()
+                    stream.use {
+                        bitmap.compress(
+                            Bitmap.CompressFormat.JPEG,
+                            80,
+                            it
+                        )
                     }
+                    stream.toByteArray()
+                } else {
+                    context.resources.openRawResource(R.raw.map_placeholder).use { it.readBytes() }
+                }
 
-                    onAction(ActiveRunAction.OnRunProcessed(imageByteArray))
+                onAction(ActiveRunAction.OnRunProcessed(imageByteArray))
+            }
+        )
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            // The free part of the map, above the panel
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(Spacing.space4)
+            ) {
+                ActiveRunTopBar(
+                    state = state,
+                    onBackClick = { onAction(ActiveRunAction.OnBackClick) },
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+                RunlyRoundButton(
+                    icon = LocateIcon,
+                    contentDescription = stringResource(R.string.center_on_my_position),
+                    onClick = { isFollowingUser = true },
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                )
+            }
+            RunPanel(
+                state = state,
+                isExpanded = isPanelExpanded,
+                onExpandedChange = { isPanelExpanded = it },
+                onToggleRunClick = { onAction(ActiveRunAction.OnToggleRunClick) },
+                onFinishClick = { showFinishDialog = true },
+                onDiscardClick = { onAction(ActiveRunAction.OnDiscardClick) },
+                modifier = Modifier.onSizeChanged {
+                    panelHeight = with(density) { it.height.toDp() }
                 }
             )
-
-            Column(
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                RunDataCard(
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                        .padding(padding)
-                        .fillMaxWidth(),
-                    elapsedTime = state.elapsedTime,
-                    runData = state.runData,
-                )
-                LocationWarning(!state.isGeolocalizationEnabled && !state.hasStartedRunning)
-            }
         }
     }
 
-    if (!state.shouldTrack && state.hasStartedRunning) {
+    if (state.showDiscardDialog) {
         RunlyDialog(
-            title = stringResource(
-                id = if (state.isGeolocalizationEnabled) R.string.running_is_paused
-                else R.string.geolocalization_inactive),
-            onDismiss = {
-                // The viewModel ignores this action if the geolocalization is not active
-                onAction(ActiveRunAction.OnResumeRunClick)
-            },
-            description = stringResource(
-                id = if (state.isGeolocalizationEnabled) R.string.resume_or_finish_run
-                else R.string.geolocalization_inactive_description
-            ),
+            title = stringResource(R.string.discard_run_title),
+            description = stringResource(R.string.discard_run_description),
+            onDismiss = { onAction(ActiveRunAction.OnDiscardDismiss) },
             primaryButton = {
                 RunlyActionButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.resume),
+                    text = stringResource(R.string.discard),
                     isLoading = false,
-                    enabled = state.isGeolocalizationEnabled,
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                    onClick = { onAction(ActiveRunAction.OnDiscardConfirm) }
+                )
+            },
+            secondaryButton = {
+                RunlyOutlinedActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.keep),
+                    isLoading = false,
+                    onClick = { onAction(ActiveRunAction.OnDiscardDismiss) }
+                )
+            }
+        )
+    }
+
+    // The run goes on (or stays paused) until the user confirms
+    if (showFinishDialog) {
+        RunlyDialog(
+            title = stringResource(R.string.finish_run_title),
+            description = stringResource(R.string.finish_run_description),
+            onDismiss = { showFinishDialog = false },
+            primaryButton = {
+                RunlyActionButton(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.finish),
+                    isLoading = false,
                     onClick = {
-                        onAction(ActiveRunAction.OnResumeRunClick)
+                        showFinishDialog = false
+                        onAction(ActiveRunAction.OnFinishRunClick)
                     }
                 )
             },
             secondaryButton = {
                 RunlyOutlinedActionButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(id = R.string.finish),
-                    isLoading = state.isSavingRun,
-                    onClick = {
-                        onAction(ActiveRunAction.OnFinishRunClick)
-                    }
+                    text = stringResource(R.string.not_yet),
+                    isLoading = false,
+                    onClick = { showFinishDialog = false }
                 )
             }
         )
@@ -323,7 +349,8 @@ private fun ActiveRunScreen(
                 else -> stringResource(id = R.string.notification_rationale)
             },
             primaryButton = {
-                RunlyOutlinedActionButton(
+                RunlyActionButton(
+                    modifier = Modifier.weight(1f),
                     text = stringResource(id = R.string.okay),
                     isLoading = false,
                     onClick = {
@@ -343,7 +370,8 @@ private fun ActiveRunScreen(
             title = stringResource(R.string.permission_required),
             description = stringResource(id = R.string.location_permanently_denied),
             primaryButton = {
-                RunlyOutlinedActionButton(
+                RunlyActionButton(
+                    modifier = Modifier.weight(1f),
                     text = stringResource(id = R.string.open_settings),
                     isLoading = false,
                     onClick = {

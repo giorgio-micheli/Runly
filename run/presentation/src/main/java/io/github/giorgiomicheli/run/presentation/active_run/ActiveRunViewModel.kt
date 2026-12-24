@@ -6,12 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.giorgiomicheli.core.domain.location.Location
 import io.github.giorgiomicheli.core.domain.run.Run
 import io.github.giorgiomicheli.core.domain.run.RunRepository
 import io.github.giorgiomicheli.core.domain.util.Result
 import io.github.giorgiomicheli.core.presentation.ui.asUiText
 import io.github.giorgiomicheli.run.domain.LocationDataCalculator
+import io.github.giorgiomicheli.run.domain.RunData
 import io.github.giorgiomicheli.run.domain.RunningTracker
 import io.github.giorgiomicheli.run.presentation.active_run.service.ActiveRunService
 import kotlinx.coroutines.channels.Channel
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlin.time.Duration
 
 class ActiveRunViewModel(
     private val runningTracker: RunningTracker,
@@ -107,14 +108,15 @@ class ActiveRunViewModel(
         runningTracker
             .runData
             .onEach {
-                state = state.copy(runData = it)
+                // While the run is being saved the tracker is reset, but we keep showing the final data
+                if (!state.isRunFinished) state = state.copy(runData = it)
             }
             .launchIn(viewModelScope)
 
         runningTracker
             .elapsedTime
             .onEach {
-                state = state.copy(elapsedTime = it)
+                if (!state.isRunFinished) state = state.copy(elapsedTime = it)
             }
             .launchIn(viewModelScope)
     }
@@ -122,35 +124,33 @@ class ActiveRunViewModel(
     fun onAction(action: ActiveRunAction) {
         when(action) {
             is ActiveRunAction.OnBackClick -> {
-                /*
-                    When the user click the back button during an active run
-                    we will just pause the run instead of going back to the previous screen.
-                    The user can come back to the runOverview screen only if he finishes the run.
-                    If the user hasn't started a run we of course allow him to go back and change screen.
-                 */
-                state = state.copy(shouldTrack = false)
+                // If the run couldn't be saved there's nothing left to do here, so the user can leave
+                val hasSaveFailed = state.isRunFinished && !state.isSavingRun
 
-                if (!state.hasStartedRunning) {
+                if (!state.hasStartedRunning || hasSaveFailed) {
                     backButtonPressed()
+                } else {
+                    pauseAndAskToDiscard()
                 }
+            }
+            is ActiveRunAction.OnDiscardClick -> pauseAndAskToDiscard()
+            is ActiveRunAction.OnDiscardConfirm -> discardRun()
+            is ActiveRunAction.OnDiscardDismiss -> {
+                // The run stays paused, the user decides when to resume it
+                state = state.copy(showDiscardDialog = false)
             }
             is ActiveRunAction.OnFinishRunClick -> {
                 if (state.isRunFinished) return
                 hasProcessedRun = false
+                // The run can be finished without pausing it first, so we also stop the time
                 state = state.copy(
+                    shouldTrack = false,
                     isSavingRun = true,
                     isRunFinished = true
                 )
             }
-            is ActiveRunAction.OnResumeRunClick -> {
-                // We can resume only if the geolocalization is enabled
-                if (state.isGeolocalizationEnabled) {
-                    state = state.copy(shouldTrack = true)
-                }
-            }
             is ActiveRunAction.OnToggleRunClick -> {
-                // Pausing is always allowed, starting/resuming only with the location enabled
-                if (state.shouldTrack || state.isGeolocalizationEnabled) {
+                if (state.canToggleRun) {
                     state = state.copy(
                         hasStartedRunning = true,
                         shouldTrack = !state.shouldTrack
@@ -161,6 +161,7 @@ class ActiveRunViewModel(
                 _hasLocationPermission.value = action.acceptedLocationPermission
 
                 state = state.copy(
+                    hasLocationPermission = action.acceptedLocationPermission,
                     showLocationRationale = action.showLocationRationale
                 )
             }
@@ -185,9 +186,10 @@ class ActiveRunViewModel(
 
     private fun finishRun(mapPictureBytes: ByteArray) {
         val locations = state.runData.locations
-        // We consider a valid run to have at least two locations
+        // We consider a valid run to have at least two locations in one of its segments (there's a new
+        // segment after every pause, so the first one may be too short even in a long run),
         // otherwise we can't calculate speed and all the other parameters based only on one point in the map.
-        if (locations.isEmpty() || locations.first().size <= 1) {
+        if (locations.none { it.size > 1 }) {
             runningTracker.finishRun()
             if (_hasLocationPermission.value) {
                 runningTracker.startObservingLocation()
@@ -196,7 +198,9 @@ class ActiveRunViewModel(
                 isSavingRun = false,
                 isRunFinished = false,
                 hasStartedRunning = false,
-                shouldTrack = false
+                shouldTrack = false,
+                elapsedTime = Duration.ZERO,
+                runData = RunData()
             )
             viewModelScope.launch {
                 eventChannel.send(ActiveRunEvent.InvalidRun)
@@ -211,7 +215,8 @@ class ActiveRunViewModel(
                 dateTimeUtc = ZonedDateTime.now()
                     .withZoneSameInstant(ZoneId.of("UTC")),
                 distanceMeters = state.runData.distanceMeters,
-                location = state.currentLocation ?: Location(0.0, 0.0),
+                // The last recorded point: the current location is missing if the GPS has been turned off
+                location = locations.last { it.isNotEmpty() }.last().location.location,
                 maxSpeedKmh = LocationDataCalculator.getMaxSpeed(locations),
                 totalElevationMeters = LocationDataCalculator.getTotalElevationMeters(locations),
                 mapPictureUrl = null
@@ -219,16 +224,39 @@ class ActiveRunViewModel(
 
             runningTracker.finishRun()
 
-            when(val result = runRepository.upsertRun(run, mapPictureBytes)) {
+            when(val result = runRepository.upsertRun(run, mapPictureBytes, locations)) {
                 is Result.Failure -> {
                     eventChannel.send(ActiveRunEvent.Error(result.failure.asUiText()))
                 }
                 is Result.Success -> {
-                    eventChannel.send(ActiveRunEvent.RunSaved)
+                    eventChannel.send(ActiveRunEvent.RunSaved(result.data))
                 }
             }
 
             state = state.copy(isSavingRun = false)
+        }
+    }
+
+    private fun pauseAndAskToDiscard() {
+        // The run is being saved, it's too late to discard it
+        if (state.isRunFinished) return
+
+        state = state.copy(
+            shouldTrack = false,
+            showDiscardDialog = true
+        )
+    }
+
+    // Deletes the data of the run without saving it
+    private fun discardRun() {
+        runningTracker.finishRun()
+        state = state.copy(
+            showDiscardDialog = false,
+            hasStartedRunning = false,
+            shouldTrack = false
+        )
+        viewModelScope.launch {
+            eventChannel.send(ActiveRunEvent.RunDiscarded)
         }
     }
 

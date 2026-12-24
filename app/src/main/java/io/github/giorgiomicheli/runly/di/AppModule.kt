@@ -8,6 +8,7 @@ import io.github.giorgiomicheli.auth.domain.PatternValidator
 import io.github.giorgiomicheli.auth.domain.UserDataValidator
 import io.github.giorgiomicheli.runly.MainViewModel
 import io.github.giorgiomicheli.runly.RunlyApp
+import io.github.giorgiomicheli.runly.home.HomeViewModel
 import kotlinx.coroutines.CoroutineScope
 import org.koin.android.ext.koin.androidApplication
 import org.koin.core.module.dsl.singleOf
@@ -28,4 +29,5 @@ val appModule = module {
         (androidApplication() as RunlyApp).applicationScope
     }
     viewModelOf(::MainViewModel)
+    viewModelOf(::HomeViewModel)
 }

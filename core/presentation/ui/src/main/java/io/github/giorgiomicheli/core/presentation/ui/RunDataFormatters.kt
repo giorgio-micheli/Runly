@@ -30,14 +30,36 @@ fun Int.toFormattedMeters(): String {
     return "$this m"
 }
 
+/**
+ * Like formatted(), but the hours are shown only when needed: 42:18 or 2:08:12
+ */
+fun Duration.toShortTime(): String {
+    val hours = inWholeSeconds / 3600
+    val minutes = (inWholeSeconds % 3600) / 60
+    val seconds = String.format("%02d", inWholeSeconds % 60)
+
+    return if (hours > 0) {
+        "$hours:${String.format("%02d", minutes)}:$seconds"
+    } else {
+        "$minutes:$seconds"
+    }
+}
 
 fun Duration.toFormattedPace(distanceKM: Double): String {
+    val pace = toPaceValue(distanceKM)
+    return if (pace == "-") pace else "$pace / km"
+}
+
+/**
+ * The pace without its unit, e.g. 5:08
+ */
+fun Duration.toPaceValue(distanceKM: Double): String {
     if (this == Duration.ZERO || distanceKM <= 0.0) return "-"
 
     val secondsPerKm = (this.inWholeSeconds / distanceKM).roundToInt()
     val avgPaceMinutes = secondsPerKm / 60
     val avgPaceSeconds = String.format("%02d", secondsPerKm % 60)
-    return "$avgPaceMinutes:$avgPaceSeconds / km"
+    return "$avgPaceMinutes:$avgPaceSeconds"
 }
 
 /**

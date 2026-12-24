@@ -6,8 +6,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -54,18 +55,6 @@ class RunningTracker(
     private val _elapsedTime = MutableStateFlow(Duration.ZERO)
     val elapsedTime = _elapsedTime.asStateFlow()
 
-    val currentLocation = isObservingLocation
-        .flatMapLatest { isObserving ->
-            if (isObserving) {
-                locationObserver.observeLocation(1000L)
-            } else flowOf()
-        }
-        .stateIn(
-            applicationScope,
-            SharingStarted.Lazily,
-            null
-        )
-
     // Hot flow about the geolocalization state
     // This hot flow starts emitting immediately (eagerly)
     val isGeolocalizationEnabled = locationObserver
@@ -76,10 +65,30 @@ class RunningTracker(
             true
         )
 
+    // It goes back to null when we stop observing or the geolocalization is turned off, so an old
+    // position is never shown as the current one
+    val currentLocation = combine(
+        isObservingLocation,
+        isGeolocalizationEnabled
+    ) { isObserving, isEnabled ->
+        isObserving && isEnabled
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { canObserve ->
+            if (canObserve) {
+                locationObserver.observeLocation(1000L)
+            } else flowOf(null)
+        }
+        .stateIn(
+            applicationScope,
+            SharingStarted.Lazily,
+            null
+        )
+
     init {
 
         // Without geolocalization we can't track the run, so we pause it.
-        // We never resume automatically, the user decides from the dialog.
+        // We never resume automatically, the user decides from the screen.
         isGeolocalizationEnabled
             .onEach { isEnabled ->
                 if (!isEnabled) setIsTracking(false)
@@ -113,9 +122,8 @@ class RunningTracker(
             .launchIn(applicationScope)
 
         currentLocation
-            .filterNotNull()
             .combineTransform(_isTracking) { location, isTracking ->
-                if(isTracking) {
+                if (isTracking && location != null) {
                     emit(location)
                 }
             }
@@ -149,6 +157,7 @@ class RunningTracker(
                     RunData(
                         distanceMeters = distanceMeters,
                         pace = averageSecondsPerKm.seconds,
+                        elevationMeters = LocationDataCalculator.getTotalElevationMeters(newLocationList),
                         locations = newLocationList
                     )
                 }

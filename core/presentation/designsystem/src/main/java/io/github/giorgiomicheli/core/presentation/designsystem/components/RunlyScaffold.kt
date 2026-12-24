@@ -11,18 +11,20 @@ fun RunlyScaffold(
     modifier: Modifier = Modifier,
     withGradient: Boolean = true,
     topAppBar: @Composable () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
         modifier = modifier,
         topBar = topAppBar,
+        bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = FabPosition.Center,
     ) {padding ->
         if (withGradient) {
             // If we want the gradient background
-            GradientBackground() {
+            RunlyBackground() {
                 content(padding)
             }
         } else {

@@ -1,40 +1,50 @@
 package io.github.giorgiomicheli.analytics.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.giorgiomicheli.core.presentation.designsystem.Radius
+import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
+import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
+import io.github.giorgiomicheli.core.presentation.designsystem.StopwatchIcon
+import io.github.giorgiomicheli.core.presentation.designsystem.components.RunlyMetric
 
 @Composable
 fun AnalyticsCard(
-    modifier: Modifier = Modifier,
     title: String,
-    value: String
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    unit: String? = null,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    Column(
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(15.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Center
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(Radius.lg))
+            .padding(Spacing.space4)
     ) {
-        Text(
-            text = title,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp
+        RunlyMetric(
+            label = title,
+            value = value,
+            unit = unit,
+            icon = icon,
+            iconTint = iconTint,
+            valueStyle = MaterialTheme.typography.displaySmall
         )
-        Text(
-            text = value,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp
-        )
+    }
+}
+
+@Preview
+@Composable
+private fun AnalyticsCardPreview() {
+    RunlyTheme {
+        AnalyticsCard(title = "Total time", value = "7:32:10", icon = StopwatchIcon)
     }
 }
