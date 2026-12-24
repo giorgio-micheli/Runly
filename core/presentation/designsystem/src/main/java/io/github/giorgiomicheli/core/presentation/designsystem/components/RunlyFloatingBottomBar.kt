@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.giorgiomicheli.core.presentation.designsystem.R
-import io.github.giorgiomicheli.core.presentation.designsystem.RunIcon
 import io.github.giorgiomicheli.core.presentation.designsystem.RunlyTheme
 import io.github.giorgiomicheli.core.presentation.designsystem.Sizes
 import io.github.giorgiomicheli.core.presentation.designsystem.Spacing
@@ -186,11 +185,10 @@ private fun RunButton(onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = RunIcon,
+        RunningManIcon(
             contentDescription = stringResource(id = R.string.start_run),
             tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(30.dp)
+            modifier = Modifier.size(36.dp)
         )
     }
 }
